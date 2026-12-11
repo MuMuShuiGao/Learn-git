@@ -1,0 +1,1678 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Git 星星画室</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f5f5f7;
+  --white: #fff;
+  --ink: #1d1d1f;
+  --muted: #6e6e73;
+  --line: #dedee3;
+  --blue: #0066cc;
+  --selection: #eaf3fc;
+  --chip: #ededf0;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+button, select { font: inherit; }
+button, select, a { -webkit-tap-highlight-color: transparent; }
+button:not(:disabled), select { cursor: pointer; }
+a { color: var(--blue); text-decoration: none; }
+a:hover { text-decoration: underline; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+h1, h2, h3, p { margin: 0; }
+.site-header { background: var(--white); border-bottom: 1px solid var(--line); }
+.site-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 64px;
+  width: min(100% - 64px, 1160px);
+  margin-inline: auto;
+}
+.brand { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 650; }
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  color: var(--white);
+  background: var(--ink);
+  font-size: 18px;
+}
+.lab-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 14px; white-space: nowrap; }
+.mode-switch {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 9999px;
+  background: var(--paper);
+}
+.mode-switch button {
+  padding: 7px 13px;
+  min-height: 38px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+}
+.mode-switch button[aria-pressed="true"] { background: var(--white); color: var(--blue); font-weight: 650; }
+.layout[data-mode="free"] { display: block; }
+.free-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(260px,.46fr); gap: 20px; align-items: start; }
+.free-board { padding: 22px; }
+.free-board h2 { font-size: 17px; margin-bottom: 12px; }
+.free-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.free-head h2 { margin: 0; }
+.free-head code { color: var(--blue); font: 13px var(--mono); overflow-wrap: anywhere; }
+.free-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.free-dialog {
+  width: min(440px, calc(100% - 32px)); padding: 22px;
+  border: 1px solid var(--line); border-radius: 18px;
+  background: var(--white); color: var(--ink);
+}
+.free-dialog::backdrop { background: #1d1d1f65; }
+.free-dialog h2 { font-size: 21px; margin-bottom: 9px; }
+.free-dialog p { color: var(--muted); line-height: 1.6; }
+.free-dialog form { display: flex; flex-wrap: wrap; justify-content: end; gap: 8px; margin-top: 18px; }
+.free-files .git-zones { align-items: start; }
+.free-files .git-zone { align-content: start; }
+.free-files .git-token { width: 60px; height: 60px; margin: 0 0 3px; border-radius: 16px; }
+.free-files .git-paper { width: 43px; height: 48px; padding: 3px; }
+.free-files .git-arrow { margin-top: 18px; }
+.free-file-list { display: grid; gap: 3px; width: 100%; color: var(--muted); font-size: 13px; }
+.free-file-list code { font: 12px var(--mono); overflow-wrap: anywhere; }
+.free-file-list [data-changed] { color: var(--blue); font-weight: 650; }
+.free-graph-scroll {
+  overflow: auto; max-height: 320px; padding-block: 4px;
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+}
+.free-history { margin-top: 24px; }
+.free-graph { position: relative; }
+.free-graph .git-node { transform: translate(-50%,-50%); }
+.free-graph .git-refs { max-width: 106px; }
+.free-commit-message { position: absolute; top: calc(100% + 5px); width: 106px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 12px; }
+.free-commit-message + .git-refs { top: calc(100% + 23px); }
+.free-editor-board { margin-top: 20px; }
+.free-console { display: grid; align-content: start; gap: 9px; min-height: 88px; max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 var(--mono); }
+.free-console p[data-error] { color: var(--muted); }
+.free-editor { display: grid; gap: 9px; }
+.free-editor label { display: grid; gap: 4px; color: var(--muted); font-size: 13px; }
+.free-editor :is(input,select,textarea) { width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid #a9a9b2; border-radius: 9px; background: var(--white); color: var(--ink); font: 15px/1.45 var(--mono); }
+.free-editor textarea { resize: vertical; min-height: 116px; }
+.free-editor .btn { justify-self: start; }
+.free-guide { margin-top: 13px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.free-guide summary { cursor: pointer; color: var(--blue); }
+.free-guide pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.65 var(--mono); }
+.layout {
+  display: grid;
+  grid-template-columns: 218px minmax(0, 1fr);
+  gap: 54px;
+  align-items: start;
+  width: min(100% - 64px, 1160px);
+  margin-inline: auto;
+  padding-block: 52px 64px;
+}
+.chapters { min-width: 0; padding-top: 7px; }
+.chapter-heading { font-size: 17px; font-weight: 650; }
+.progress-wrap { display: grid; gap: 9px; margin-block: 10px 20px; }
+.progress-text { color: var(--muted); font-size: 13px; }
+progress {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border: 0;
+  border-radius: 9999px;
+  overflow: hidden;
+  accent-color: var(--blue);
+  background: #e2e2e7;
+}
+progress::-webkit-progress-bar { background: #e2e2e7; }
+progress::-webkit-progress-value { background: var(--blue); }
+progress::-moz-progress-bar { background: var(--blue); }
+.chapter-list { display: grid; gap: 4px; }
+.chapter-button {
+  display: grid;
+  grid-template-columns: 24px 1fr 16px;
+  align-items: center;
+  text-align: start;
+  gap: 8px;
+  min-height: 45px;
+  padding: 8px 12px;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: 11px;
+  font-size: 14px;
+}
+.chapter-button:hover { background: var(--chip); }
+.chapter-button[aria-current="step"] { color: var(--blue); background: var(--selection); font-weight: 650; }
+.chapter-number { font-variant-numeric: tabular-nums; font-size: 12px; opacity: .82; }
+.chapter-check { color: var(--blue); text-align: right; }
+.chapter-picker { display: none; }
+.lesson-heading { margin-bottom: 25px; }
+.lesson-position { color: var(--muted); font-size: 13px; font-weight: 600; }
+.lesson-heading h1 {
+  margin-top: 7px;
+  font-size: clamp(32px, 5vw, 51px);
+  line-height: 1.14;
+  font-weight: 720;
+  letter-spacing: -.055em;
+}
+.lesson-board { background: var(--white); border: 1px solid var(--line); border-radius: 25px; overflow: hidden; }
+.board-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  padding: 22px 26px 0;
+}
+.board-heading h2 { font-size: 15px; font-weight: 650; }
+.step-count { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.git-stage { display: grid; align-content: center; min-height: 220px; padding: 18px 26px 27px; }
+.git-zones {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);
+  align-items: start;
+  text-align: center;
+  gap: 10px;
+}
+.git-zone { min-width: 0; display: grid; justify-items: center; gap: 5px; }
+.git-zone h3 { font-size: 16px; font-weight: 650; }
+.git-zone-value { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.git-arrow { align-self: start; margin-top: 37px; color: var(--muted); font-size: 19px; }
+.git-token {
+  width: 88px;
+  height: 88px;
+  margin-bottom: 9px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 25px;
+  display: grid;
+  place-items: center;
+}
+.git-token[data-filled] { background: var(--selection); border-color: #c9dff5; }
+.git-token[data-changed] { border-color: var(--blue); }
+.git-token[data-arriving] .git-art { visibility: hidden; }
+.git-art {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: var(--ink);
+}
+.git-paper {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  place-items: center;
+  gap: 1px;
+  width: 55px;
+  height: 63px;
+  padding: 6px 4px 5px;
+  border: 1px solid #9ca2ac;
+  border-radius: 7px;
+  background: var(--white);
+  box-shadow: 0 2px 3px #1d1d1f12;
+}
+.git-paper[data-kind="snapshot"] { background: var(--ink); color: var(--white); border-color: var(--ink); }
+.git-stars {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 3px;
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--blue);
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: .05em;
+}
+.git-file-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font: 9px/1.2 var(--mono); white-space: nowrap; }
+.git-file-lines::after { content: ""; width: 68%; height: 2px; background: currentColor; box-shadow: 0 -6px currentColor, 0 6px currentColor; }
+.git-graph-files { margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
+.git-graph-files .git-token { width: 64px; height: 64px; border-radius: 19px; margin-bottom: 6px; }
+.git-graph-files .git-paper { width: 46px; height: 51px; padding: 4px 3px; }
+.git-graph-files .git-arrow { margin-top: 23px; }
+.git-flight {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  pointer-events: none;
+}
+.git-flight .git-art { grid-area: 1 / 1; }
+.git-flight .git-art + .git-art { opacity: 0; }
+.git-change-caption {
+  margin-top: 13px;
+  color: var(--muted);
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.git-symbol { display: block; position: relative; }
+[data-symbol="pencil"] .git-symbol {
+  width: 37px; height: 10px;
+  border: 2px solid var(--ink); border-radius: 3px;
+  transform: rotate(-43deg);
+}
+[data-symbol="pencil"] .git-symbol::before {
+  content: ""; position: absolute; inset: -2px auto -2px 4px; border-left: 2px solid var(--ink);
+}
+[data-symbol="pencil"] .git-symbol::after {
+  content: ""; position: absolute; left: 100%; top: -1px;
+  border-block: 4px solid transparent; border-left: 7px solid var(--ink);
+}
+[data-symbol="tray"] .git-symbol {
+  width: 39px; height: 27px; border: 2px solid var(--ink); border-radius: 7px;
+}
+[data-symbol="tray"] .git-symbol::before {
+  position: absolute; content: ""; width: 20px; left: 50%; top: -2px;
+  transform: translateX(-50%); height: 13px; background: var(--paper);
+  border: 2px solid var(--ink); border-top: 0; border-radius: 0 0 6px 6px;
+}
+[data-symbol="snapshot"] .git-symbol {
+  width: 35px; height: 39px; border: 2px solid var(--ink); border-radius: 5px;
+}
+[data-symbol="snapshot"] .git-symbol::before {
+  position: absolute; content: ""; inset: 5px 4px 12px; background: var(--ink); border-radius: 2px;
+}
+[data-symbol="snapshot"] .git-symbol::after {
+  position: absolute; content: ""; inset: 7px 10px 15px; background: var(--white);
+  clip-path: polygon(50% 0%, 62% 34%, 100% 38%, 71% 60%, 81% 100%, 50% 78%, 19% 100%, 29% 60%, 0% 38%, 38% 34%);
+}
+.git-graph { position: relative; min-height: 128px; }
+.git-graph svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.git-graph line { stroke: #a5a5ac; stroke-width: 1.5; }
+.git-graph line.git-new-edge {
+  stroke: var(--blue);
+  stroke-dasharray: 1;
+  animation: git-draw .55s ease-out both;
+}
+.git-node { position: absolute; transform: translate(-50%,-50%); display: grid; justify-items: center; }
+.git-dot {
+  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+  background: var(--chip); color: var(--ink); font: 600 14px var(--mono);
+}
+.git-tip .git-dot { background: var(--ink); color: var(--white); }
+.git-node[data-updated] .git-dot { background: var(--blue); color: var(--white); }
+.git-refs {
+  position: absolute; top: calc(100% + 5px); width: max-content; max-width: min(14vw, 118px);
+  text-align: center; overflow-wrap: anywhere; font-size: 12px; color: var(--muted);
+}
+.git-note { text-align: center; color: var(--muted); font-size: 13px; line-height: 1.5; margin-top: 6px; }
+.git-console { padding: 21px 26px 22px; border-top: 1px solid var(--line); }
+.console-heading { margin-bottom: 11px; font-size: 15px; font-weight: 650; }
+.terminal {
+  display: grid;
+  gap: 9px;
+  padding: 15px 17px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.terminal-command { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.terminal-prompt { color: var(--muted); font: 14px var(--mono); flex: none; }
+.terminal code, .next-command code { font: 14px/1.5 var(--mono); overflow-wrap: anywhere; }
+.terminal pre { margin: 0; white-space: pre-wrap; }
+.terminal pre code { color: #424247; }
+.lesson-detail { font-size: 15px; line-height: 1.65; }
+.terminal-command:not([hidden]) ~ .lesson-detail { color: var(--muted); }
+.quiz { padding-top: 14px; }
+.quiz-question { font-size: 15px; font-weight: 650; line-height: 1.5; }
+.quiz-feedback { color: var(--ink); font-size: 14px; line-height: 1.5; }
+.quiz-feedback, .quiz-answers { margin-top: 9px; }
+.quiz-answers { display: flex; flex-wrap: wrap; gap: 7px; }
+.btn {
+  min-height: 42px; padding: 8px 17px; border-radius: 9999px;
+  border: 1px solid var(--line); background: var(--white); color: var(--ink); font-size: 14px;
+}
+.btn:hover:not(:disabled) { background: var(--paper); }
+.btn[aria-pressed="true"] { background: var(--selection); border-color: var(--blue); color: var(--blue); }
+.btn-primary { background: var(--blue); color: var(--white); border-color: var(--blue); font-weight: 600; }
+.btn-primary:hover:not(:disabled) { color: var(--blue); background: var(--selection); }
+.btn-ghost { background: transparent; border-color: transparent; }
+.btn:disabled { opacity: .5; }
+.controls {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 11px; margin-top: 16px;
+}
+.next-command { display: flex; flex: 1 1 235px; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; min-width: 0; }
+.next-command span { font-size: 13px; color: var(--muted); }
+.next-command code { min-width: 0; }
+.control-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-left: auto; }
+.practice-form { margin-top: 16px; }
+.practice-task { display: block; margin-bottom: 8px; font-size: 15px; font-weight: 650; line-height: 1.6; }
+.practice-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.practice-field {
+  display: flex;
+  flex: 1 1 200px;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  background: var(--white);
+  border: 1px solid #a9a9b2;
+  border-radius: 10px;
+}
+.practice-field:focus-within { outline: 2px solid var(--blue); outline-offset: 2px; }
+.practice-field:has(input[aria-invalid="true"]) { border-style: dashed; }
+.practice-field input {
+  width: 100%; min-width: 0; padding: 10px 0; border: 0;
+  color: var(--ink); background: transparent; font: 16px/1.4 var(--mono);
+}
+.practice-field input:focus-visible { outline: none; }
+.practice-feedback { margin-top: 8px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.git-pop { animation: git-pop .53s cubic-bezier(.22,.72,.28,1) both; }
+@keyframes git-pop {
+  0% { transform: scale(.82) translateY(.3em); }
+  45% { transform: scale(1.12,.94) translateY(-.22em); }
+  70% { transform: scale(.96,1.05); }
+  100% { transform: scale(1); }
+}
+@keyframes git-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .git-pop, .git-graph line.git-new-edge { animation: none; } }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 184px minmax(0,1fr); gap: 28px; }
+}
+@media (max-width: 700px) {
+  .site-bar, .layout { width: calc(100% - 32px); }
+  .site-bar { min-height: 58px; }
+  .layout { grid-template-columns: minmax(0,1fr); gap: 26px; padding-block: 24px 36px; }
+  .chapters { padding: 0; }
+  .chapter-heading, .chapter-list { display: none; }
+  .chapter-picker {
+    display: flex; gap: 9px; align-items: center; justify-content: space-between;
+    color: var(--muted); font-size: 14px;
+  }
+  .chapter-picker select {
+    flex: 1; min-width: 0; min-height: 44px; padding: 7px 10px; border: 1px solid var(--line);
+    border-radius: 9px; background: var(--white); color: var(--ink);
+  }
+  .progress-wrap { margin-block: 10px 0; }
+  .lesson-heading { margin-bottom: 16px; }
+  .board-heading { padding: 17px 16px 0; }
+  .git-stage { min-height: 178px; padding: 15px 14px 19px; }
+  .git-token { width: 64px; height: 64px; border-radius: 19px; margin-bottom: 6px; }
+  .git-paper { width: 46px; height: 51px; padding: 4px 3px; }
+  .git-file-label { font-size: 8px; }
+  .git-stars { font-size: 9px; }
+  .git-arrow { margin-top: 23px; font-size: 15px; }
+  .git-zone h3, .git-zone-value { font-size: 13px; }
+  .git-zones { gap: 4px; }
+  .git-refs { max-width: min(23vw,96px); }
+  .git-console { padding: 16px; }
+  .terminal { padding: 12px; }
+  .btn { min-height: 44px; }
+  .free-layout { grid-template-columns: minmax(0,1fr); }
+  .free-board { padding: 15px; }
+}
+@media (max-width: 540px) {
+  .site-bar { flex-wrap: wrap; gap: 0 12px; padding-bottom: 9px; }
+  .mode-switch { order: 1; flex-basis: 100%; }
+  .mode-switch button { flex: 1; min-height: 44px; }
+}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="site-bar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">✦</span>Git 星星画室</div>
+    <div class="mode-switch" role="group" aria-label="学习模式">
+      <button type="button" data-el="demoMode" aria-pressed="true">动画演示</button>
+      <button type="button" data-el="practiceMode" aria-pressed="false">实战模式</button>
+      <button type="button" data-el="freeMode" aria-pressed="false">自由练习</button>
+    </div>
+    <a class="lab-link" href="git-labs.txt">真机练习册<span aria-hidden="true">↗</span></a>
+  </div>
+</header>
+<div class="layout" id="git-playground-lesson" data-el="layout">
+  <aside class="chapters" data-el="courseNav" aria-label="课程导航">
+    <h2 class="chapter-heading">课程目录</h2>
+    <label class="chapter-picker">选择关卡<select data-el="chapter"></select></label>
+    <div class="progress-wrap">
+      <p class="progress-text" data-el="progressText" aria-live="polite"></p>
+      <progress aria-label="通关进度" data-el="progress" max="6" value="0"></progress>
+    </div>
+    <nav class="chapter-list" aria-label="关卡" data-el="chapterList"></nav>
+  </aside>
+  <main class="lesson" data-el="course">
+    <header class="lesson-heading">
+      <p class="lesson-position" data-el="position"></p>
+      <h1 data-el="title" aria-live="polite"></h1>
+    </header>
+    <section class="lesson-board" aria-labelledby="git-board-title">
+      <div class="board-heading">
+        <h2 id="git-board-title">状态演示</h2>
+        <p class="step-count" data-el="stepCount" aria-live="polite"></p>
+      </div>
+      <div class="git-stage" aria-live="polite">
+        <div data-el="stage"></div>
+        <div class="git-graph-files" data-el="graphFiles" hidden></div>
+        <p class="git-change-caption" data-el="changeCaption" hidden></p>
+      </div>
+      <div class="git-console">
+        <h3 class="console-heading">模拟终端</h3>
+        <div class="terminal" aria-live="polite">
+          <div class="terminal-command" hidden><span class="terminal-prompt" aria-hidden="true">$</span><code data-el="last" hidden></code></div>
+          <pre data-el="output" hidden><code></code></pre>
+          <p class="lesson-detail" data-el="detail"></p>
+        </div>
+        <div class="quiz" hidden>
+          <p class="quiz-question" data-el="question" hidden></p>
+          <div class="quiz-answers" data-el="answers" hidden></div>
+          <p class="quiz-feedback" data-el="feedback" aria-live="polite" hidden></p>
+        </div>
+        <form class="practice-form" data-el="practiceForm" hidden>
+          <label for="git-command" class="practice-task" data-el="practiceTask"></label>
+          <div class="practice-line">
+            <div class="practice-field">
+              <span class="terminal-prompt" aria-hidden="true">$</span>
+              <input id="git-command" data-el="commandInput" type="text" placeholder="输入命令" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="400" aria-describedby="practice-feedback">
+            </div>
+            <button type="submit" class="btn btn-primary">运行</button>
+            <button type="button" class="btn" data-el="hint">给个提示</button>
+          </div>
+          <p class="practice-feedback" id="practice-feedback" data-el="practiceFeedback" aria-live="polite" hidden></p>
+        </form>
+        <div class="controls">
+          <div class="next-command"><span>下一步</span><code data-el="next"></code></div>
+          <div class="control-actions">
+            <button class="btn btn-ghost" type="button" data-el="back">上一步</button>
+            <button class="btn btn-primary" type="button" data-el="run" aria-label="运行当前步骤"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <main class="lesson" data-el="sandbox" hidden>
+    <header class="lesson-heading">
+      <h1>自由练习</h1>
+      <p class="free-guide">从一个已有提交的 main 分支开始。改个文件，也可以先建个分支再改。</p>
+    </header>
+    <div class="free-layout">
+      <div>
+        <section class="lesson-board free-board" aria-labelledby="free-state-title">
+          <div class="free-head"><h2 id="free-state-title">仓库状态</h2><code data-el="freeHead"></code></div>
+          <div class="free-actions">
+            <button class="btn" type="button" data-el="freeUndo" disabled>撤销上一步</button>
+            <button class="btn" type="button" data-el="freeReset">重置仓库</button>
+          </div>
+          <div class="free-files" data-el="freeFiles" aria-live="polite"></div>
+          <p class="git-change-caption" data-el="freeChange" aria-live="polite" hidden></p>
+          <section class="free-history" aria-labelledby="free-history-title">
+            <h2 id="free-history-title">提交图</h2>
+            <div class="free-graph-scroll" data-el="freeGraph" tabindex="0" role="region" aria-label="可横向滚动的提交图"></div>
+          </section>
+        </section>
+      </div>
+      <div>
+        <section class="lesson-board free-board" aria-labelledby="free-console-title">
+          <h2 id="free-console-title">模拟终端</h2>
+          <div class="terminal free-console" data-el="freeLog" role="log" aria-label="命令与输出"><p>输入 Git 命令开始，也可以输入 help 查看支持的命令。</p></div>
+          <form class="practice-form practice-line" data-el="freeForm">
+            <label class="practice-field">
+              <span class="terminal-prompt" aria-hidden="true">$</span>
+              <input data-el="freeInput" aria-label="输入自由练习命令" placeholder="git status" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="400">
+            </label>
+            <button type="submit" class="btn btn-primary">运行</button>
+          </form>
+          <details class="free-guide"><summary>支持的命令</summary><pre data-el="freeHelp"></pre></details>
+        </section>
+        <section class="lesson-board free-board free-editor-board" aria-labelledby="free-editor-title">
+          <h2 id="free-editor-title">编辑工作区文件</h2>
+          <form class="free-editor" data-el="freeEditor">
+            <label>打开文件<select data-el="freePicker"></select></label>
+            <label>文件名<input data-el="freeName" type="text" required autocomplete="off" spellcheck="false" maxlength="64" value="star.txt"></label>
+            <label>内容<textarea data-el="freeText" rows="6" maxlength="12000" spellcheck="false"></textarea></label>
+            <button class="btn" type="submit">保存到工作区</button>
+            <p class="free-guide" data-el="freeEditorNotice" aria-live="polite"></p>
+          </form>
+        </section>
+      </div>
+    </div>
+    <dialog class="free-dialog" data-el="freeResetDialog" aria-labelledby="free-reset-title" aria-describedby="free-reset-description">
+      <h2 id="free-reset-title">重置仓库？</h2>
+      <p id="free-reset-description">仓库将回到最初的 main 分支和 star.txt。文件改动、分支、提交和撤销记录都会清空。</p>
+      <form method="dialog">
+        <button class="btn" type="submit" value="cancel" autofocus>取消</button>
+        <button class="btn btn-primary" type="submit" value="reset">确认重置</button>
+      </form>
+    </dialog>
+  </main>
+</div>
+<script>
+
+(() => {
+  const ui = Object.fromEntries([...document.querySelectorAll('[data-el]')].map(el => [el.dataset.el, el]));
+  const step = (command, detail, output = '', state = null) => ({command, detail, output, state});
+  const quiz = (question, options, correct, hint) => ({question, options, correct, hint});
+  const zones = (work, index, head) => ({zones: [work, index, head]});
+  const graph = (nodes, refs, note = '') => ({nodes, refs, note});
+  const base = [['A',0,0,[]]];
+  const fork = [...base,['B',1,1,['A']],['C',1,0,['A']]];
+  const linear = [...base,['B',1,0,['A']]];
+  const chapters = [
+    {
+      name:'第一次存档', goal:'把星星画的第一版存下来，以后就能找到它。',
+      start:zones('空桌面','待创建','待创建'), steps:[
+        step('git --version','看到版本号就可以开始。终端显示的具体数字会随安装版本而变。','git version 2.49.0.windows.1'),
+        step('git init -b main','在当前练习文件夹建立本地仓库。main 是初始分支名，第一条存档还没出现。','Initialized empty Git repository',zones('空桌面','空托盘','还没有提交')),
+        step('Set-Content star.txt "one star"','用 PowerShell 创建并保存文件。它先出现在工作区，也就是你实际编辑的文件夹。','',zones('📄 1 颗星','空托盘','还没有提交')),
+        step('git status --short','两个问号表示 Git 看见了这个文件，暂时还没有跟踪它。','?? star.txt'),
+        step('git add star.txt','把这一刻的 star.txt 放进暂存区，选入下一次提交。桌面上的原文件还在。','',zones('📄 1 颗星','📄 1 颗星','还没有提交')),
+        step('git status --short','第一列的 A 表示新增文件已经暂存。','A  star.txt'),
+        step('git commit -m "Draw one star"','Git 把暂存区里的版本存成第一条提交。暂存区仍与新提交里的版本一致，待提交改动是 0。','[main (root-commit) a1b2c3d] Draw one star',zones('📄 1 颗星','📄 1 颗星','📸 1 颗星')),
+        step('git log --oneline','每行是一条存档。左边是缩短后的提交编号，这里的编号是示例。','a1b2c3d Draw one star'),
+        step('git status --short','没有输出，说明此刻工作区、暂存区和最新提交一致。','（无输出）')
+      ], check:quiz('哪个命令真正创建了一条存档？',['git status','git add','git commit'],2,'先想想哪一步让「最新提交」出现了照片。')
+    },
+    {
+      name:'加了又改会怎样', goal:'同一个文件可以同时有三个版本。看清它们，才能决定这次交哪一版。',
+      start:zones('📄 1 颗星','📄 1 颗星','📸 1 颗星'), steps:[
+        step('Set-Content star.txt "two stars"','桌面改成了两颗星。暂存区和存档仍是一颗。','',zones('📄 2 颗星','📄 1 颗星','📸 1 颗星')),
+        step('git diff','比较工作区和暂存区。减号是较早的一行，加号是较新的一行。','-one star\n+two stars'),
+        step('git add star.txt','现在暂存区记住两颗星。','',zones('📄 2 颗星','📄 2 颗星','📸 1 颗星')),
+        step('Set-Content star.txt "three stars"','继续画了第三颗。上一次 add 放进去的版本仍是两颗。','',zones('📄 3 颗星','📄 2 颗星','📸 1 颗星')),
+        step('git status --short','两个 M 都指向同一个文件。左边是已暂存改动，右边是又改了但还没暂存的部分。','MM star.txt'),
+        step('git diff --staged','比较最新提交和暂存区。这里展示的是下一次提交会收进去的改动。','-one star\n+two stars'),
+        step('git commit -m "Draw two stars"','历史进入两颗星版本。三颗星还在桌面，想存进去就再 add 一次。','[main b2c3d4e] Draw two stars',zones('📄 3 颗星','📄 2 颗星','📸 2 颗星'))
+      ], check:quiz('桌面是 3 颗，暂存区是 2 颗。直接 commit 会存几颗？',['1 颗','2 颗','3 颗'],1,'看暂存区里的文件卡片。')
+    },
+    {
+      name:'分支与合并', goal:'让两条路线各自前进，最后把各自的成果带回 main。A、B、C 代表提交。',
+      start:graph(base,{A:'HEAD → main'},'A 是两条路线共同的起点。'), steps:[
+        step('git switch -c moon','创建 moon 分支并切过去。分支是指向提交的名字，HEAD 指出当前在哪个分支。','Switched to a new branch \'moon\'',graph(base,{A:'HEAD → moon · main'})),
+        step('Set-Content moon.txt "one moon"','在 moon 分支里创建一张月亮画。此时还没有新的提交。'),
+        step('git add moon.txt','选入月亮画。提交图上的分支位置保持原样。'),
+        step('git commit -m "Draw a moon"','新提交 B 出现，只推进了当前分支 moon。','[moon 2b2b2b2] Draw a moon',graph(fork.slice(0,2),{A:'main',B:'HEAD → moon'})),
+        step('git switch main','回到 main。干净的工作区会切换成 A 的版本，B 继续留在 moon。','Switched to branch \'main\'',graph(fork.slice(0,2),{A:'HEAD → main',B:'moon'})),
+        step('Set-Content rocket.txt "one rocket"','回到 main 后，创建一张火箭画。'),
+        step('git add rocket.txt','选入火箭画，准备给 main 新增一条存档。'),
+        step('git commit -m "Draw a rocket"','main 新增 C，两条路线各有一条提交。','[main 3c3c3c3] Draw a rocket',graph(fork,{B:'moon',C:'HEAD → main'})),
+        step('git merge moon','当前在 main，所以 moon 的成果合到 main。D 有两个父提交，连回 B 和 C。','Merge made by the \'ort\' strategy.',graph([...fork,['D',2,0,['C','B']]],{B:'moon',D:'HEAD → main'})),
+        step('git log --oneline --graph --all','用图形看所有分支的提交关系。若 main 在分叉点没有独有提交，合并通常只需把 main 指针前移，叫快进。','*   4d4d4d4 Merge branch \'moon\'\n|\\\n| * 2b2b2b2 Draw a moon\n* | 3c3c3c3 Draw a rocket\n|/\n* 1a1a1a1 Draw one star')
+      ], check:quiz('你站在 main 上运行 git merge moon。哪个分支会向前移动？',['main','moon','两个一起'],0,'看 HEAD 当时指着谁。')
+    },
+    {
+      name:'解决合并冲突', goal:'同一行的两种写法撞到一起时，由你决定最后留下什么。',
+      start:graph(fork,{B:'moon',C:'HEAD → main'},'两条分支分别修改了 sky.txt 的同一行。'), steps:[
+        step('git merge moon','合并停住了。main 还指着 C，Git 等你决定 sky.txt 的内容。','CONFLICT (content): Merge conflict in sky.txt\nAutomatic merge failed; fix conflicts and then commit the result.',graph(fork,{B:'moon',C:'HEAD → main'},'⚡ sky.txt 同一行有两种写法')),
+        step('git status --short','UU 表示双方都修改了这个文件，合并结果仍待确认。','UU sky.txt'),
+        step('Get-Content sky.txt','冲突标记上半段是当前分支，下半段是正要合入的 moon。','<<<<<<< HEAD\nblue sky\n=======\nnight sky\n>>>>>>> moon'),
+        step('Set-Content sky.txt "blue sky at dusk"','你也可以写第三种结果。保存时把冲突标记一起替换掉。','',graph(fork,{B:'moon',C:'HEAD → main'},'已编辑 sky.txt，仍需确认')),
+        step('git add sky.txt','把修好的版本放进暂存区，同时告诉 Git 这个文件已经解决。','',graph(fork,{B:'moon',C:'HEAD → main'},'✓ 已暂存解决结果')),
+        step('git commit -m "Resolve sky color"','完成合并，产生有两个父提交的 D。处理中如果决定取消这次合并，可以用 git merge --abort。','[main 4d4d4d4] Resolve sky color',graph([...fork,['D',2,0,['C','B']]],{B:'moon',D:'HEAD → main'}))
+      ], check:quiz('编辑并保存冲突文件后，哪条命令把解决结果交给 Git？',['git add sky.txt','git status','git log'],0,'解决后的文件要先进入暂存区。')
+    },
+    {
+      name:'与远程同步', goal:'两个人各有仓库。先看清谁的历史领先，再决定上传或整合。',
+      start:graph(base,{A:'HEAD → main'},'你的本地已有 A。origin 是给另一个仓库起的名字。'), steps:[
+        step('git remote add origin ../space-remote.git','登记远程仓库地址。实战用同一台电脑上的本地目录模拟远程仓库。',''),
+        step('git push -u origin main','上传本地 main，并设置上游。origin/main 是本地记下的远程 main 位置。','[new branch] main -> main',graph(base,{A:'main · origin/main'},'远程实际位置 A')),
+        step('git clone ../space-remote.git ../space-peer','队友把远程仓库复制到另一个文件夹。这份副本有自己的工作区、提交历史和 origin。','Cloning into \'../space-peer\'...'),
+        step('队友推送 B','队友把 B 上传了。图中的「远程」表示服务器实际位置。你本机的 origin/main 还停在 A。','',graph(linear,{A:'main · origin/main',B:'远程'},'本地还没接收远程的新消息。')),
+        step('git fetch origin','带回远程新提交并更新本地的 origin/main。当前分支 main 和你正在编辑的文件保持原样。','a1b2c3d..b2c3d4e  main -> origin/main',graph(linear,{A:'main',B:'origin/main · 远程'},'本地 main 落后 1 条提交。')),
+        step('git merge --ff-only origin/main','main 可以直走到 B，所以直接前移并更新文件。若两边各自前进过，这条命令会停止，等你选整合方式。','Updating a1b2c3d..b2c3d4e\nFast-forward',graph(linear,{B:'main · origin/main'},'远程实际位置 B')),
+        step('git pull --ff-only','下次可以用它一次完成 fetch 和只允许快进的整合。当前已是最新。','Already up to date.')
+      ], check:quiz('只想看看队友的新提交，暂时不动本地 main。先用哪个？',['git push','git fetch','git pull'],1,'找只更新远程跟踪分支的那个动作。')
+    },
+    {
+      name:'撤销与自救', goal:'先找到错误在哪一层。三个层次各有自己的撤销动作。',
+      start:zones('📄 9 颗星','📄 9 颗星','📸 2 颗星'), steps:[
+        step('git restore --staged star.txt','撤掉这次暂存选择。暂存区回到 HEAD 的两颗星，桌面仍是九颗。','',zones('📄 9 颗星','📄 2 颗星','📸 2 颗星')),
+        step('git restore star.txt','确定要丢弃未暂存的编辑时，才用这条命令。它把暂存区版本复制回工作区。','',zones('📄 2 颗星','📄 2 颗星','📸 2 颗星')),
+        step('git log --oneline -2','切换到另一种情况。错误已经提交成 B，而且已和队友共享。','b2c3d4e Draw nine stars\na1b2c3d Draw two stars',graph(linear,{B:'HEAD → main'})),
+        step('git revert --no-edit HEAD','生成一个新提交 C，反做 B 的改动。别人更新时可以顺着原来的历史走到 C。','[main c3d4e5f] Revert "Draw nine stars"',graph([...linear,['C',2,0,['B']]],{C:'HEAD → main'},'C 恢复了 2 颗星，B 仍留在历史里。')),
+        step('git reflog -4','查看本机 HEAD 最近走过的位置。提交若仍可访问，可以从其编号新建救援分支。','c3d4e5f HEAD@{0}: revert: Revert "Draw nine stars"\nb2c3d4e HEAD@{1}: commit: Draw nine stars\na1b2c3d HEAD@{2}: commit: Draw two stars'),
+        step('git branch rescue b2c3d4e','用刚查到的编号创建救援分支。当前仍在 main，可以稍后用 git switch rescue 切过去查看。','',graph([...linear,['C',2,0,['B']]],{B:'rescue',C:'HEAD → main'}))
+      ], check:quiz('错误提交已经共享。要用一条新提交抵消它，选哪个？',['git restore','git revert','git reflog'],1,'想想哪个会留下新提交以及原来的历史。')
+    }
+  ];
+
+  function commandWords(line) {
+    const words = [];
+    let word = '';
+    let quote = '';
+    let started = false;
+    for (const char of line.trim().replace(/^\$\s+/, '').replace(/[“”]/g,'"').replace(/[‘’]/g,"'")) {
+      if (quote) {
+        if (char === quote) quote = '';
+        else word += char;
+      } else if (char === '"' || char === "'") {
+        quote = char;
+        started = true;
+      } else if (/\s/u.test(char)) {
+        if (started) words.push(word);
+        started = false;
+        word = '';
+      } else {
+        word += char;
+        started = true;
+      }
+    }
+    if (quote) return null;
+    if (started) words.push(word);
+    return words;
+  }
+
+  function commandKey(words) {
+    if (!words.length) return '';
+    const [program, command, ...args] = words;
+    if (program.toLowerCase() !== 'git' && program.toLowerCase() !== 'git.exe') {
+      if (['set-content','get-content'].includes(program.toLowerCase())) {
+        return JSON.stringify([program.toLowerCase(),command?.replace(/^\.\//,''),...args]);
+      }
+      return JSON.stringify(words);
+    }
+    const action = {version:'--version',checkout:'switch'}[command] || command;
+    let options = args;
+    if (action === 'init') {
+      options = args.flatMap(arg => arg.startsWith('--initial-branch=') ? ['-b',arg.split('=').slice(1).join('=')] : [arg === '--initial-branch' ? '-b' : arg]);
+    }
+    if (action === 'status') options = args.map(arg => arg === '-s' ? '--short' : arg);
+    if (action === 'diff') options = args.map(arg => arg === '--cached' ? '--staged' : arg);
+    if (action === 'switch') options = args.map((arg,i) => i === 0 && ((command === 'checkout' && arg === '-b') || (command === 'switch' && arg === '--create')) ? '-c' : arg);
+    if (action === 'push') options = args.map(arg => arg === '--set-upstream' ? '-u' : arg);
+    if (['log','reflog'].includes(action)) {
+      options = [...args];
+      const countAt = options.findIndex(arg => arg === '-n' || arg === '--max-count');
+      if (countAt >= 0 && /^\d+$/.test(options[countAt+1])) options.splice(countAt,2,`-${options[countAt+1]}`);
+      options = options.map(arg => arg.replace(/^(?:-n|--max-count=)(\d+)$/,'-$1')).sort();
+    }
+    if (['add','restore'].includes(action)) {
+      const endOfOptions = options.indexOf('--');
+      if (endOfOptions === options.length-2 && options.length >= 2) options = options.filter((_,i) => i !== endOfOptions);
+      options = options.map(arg => arg.replace(/^\.\//,''));
+    }
+    return JSON.stringify(['git',action,...options]);
+  }
+
+  function practiceExercise(command) {
+    if (!command || command === '队友推送 B') return null;
+    const [program, action, ...args] = commandWords(command);
+    const last = args.at(-1);
+    if (program === 'Set-Content') return [`用 PowerShell 把 ${action} 的内容写成「${args[0]}」。`,'先找 PowerShell 中写入文件内容的命令。','用 Set-Content，后面先写文件名，再用引号括起文本。'];
+    if (program === 'Get-Content') return [`用 PowerShell 读出 ${action}，看看冲突标记长什么样。`,'需要读取文件内容。','用 Get-Content 加文件名。'];
+    const exercises = {
+      '--version':['查看已安装的 Git 版本。','版本是 Git 本身的选项。','用两个短横线接英文 version。'],
+      init:['在当前文件夹创建仓库，把初始分支叫做 main。','找初始化仓库的子命令。','用 init，选项 -b 后面是初始分支名。'],
+      status:['用简短格式查看文件状态。','状态用英文 status。','在 git status 后加短格式选项 -s 或 --short。'],
+      add:[`只把 ${last} 的当前版本放进暂存区。`,'你要选中这份文件，准备提交。','用 git add，后面写任务里的文件名。'],
+      commit:[`创建提交，提交说明写成「${last}」。`,'用暂存好的版本做一份存档。','用 git commit，选项 -m 后把说明放在引号里。'],
+      switch:[args.includes('-c') ? `创建 ${last} 分支并切过去。` : `切换到 ${last} 分支。`,'切换分支用 switch。','把分支名放在最后。创建并切换时，在前面加 -c。'],
+      merge:[args.includes('--ff-only') ? `让 main 只通过快进追上 ${last}。` : `把 ${last} 分支合到当前分支。`,'把另一条分支合进来需要 merge。',args.includes('--ff-only') ? '用 --ff-only 限定只允许快进，再写要合入的分支。' : '在 git merge 后写要合进来的分支名。'],
+      clone:[`把 ${args[0]} 复制到 ${args[1]}，作为队友的仓库。`,'从已有仓库创建一份副本。','用 git clone，后面按顺序写源仓库和目标目录。'],
+      remote:[`把 ${last} 登记为名叫 origin 的远程仓库。`,'这一步是在添加一个远程地址。','用 git remote add，先写别名，再写仓库地址。'],
+      push:['把 main 上传到 origin，同时设好上游。','从本地向远程发送提交。','用 git push -u，后面写远程名和分支名。'],
+      fetch:['从 origin 取回新提交，先不合进当前分支。','只获取更新，用 fetch。','在 git fetch 后写远程名。'],
+      pull:['同步上游，要求只能快进。','一次完成获取和整合，用 pull。','用 --ff-only 限定只允许快进。'],
+      restore:[args.includes('--staged') ? `撤掉 ${last} 的暂存选择，保留工作区的编辑。` : `把暂存区里的 ${last} 复制回工作区。`,'在这两层之间恢复文件，用 restore。',args.includes('--staged') ? '加上 --staged，再写文件名。' : '这次目标是工作区，直接在 git restore 后接文件名。'],
+      revert:['新建一条提交抵消 HEAD 的改动，并沿用 Git 生成的撤销说明。','要用新的提交反做旧提交，用 revert。','--no-edit 沿用默认说明，目标提交写 HEAD。'],
+      reflog:['查看 HEAD 位置变动的最近四条记录。','找的是引用移动的记录，用 reflog。','用 -4 限定记录条数。'],
+      branch:[`在 ${last} 上创建 rescue 分支，继续留在当前分支。`,'只创建分支可以用 branch。','git branch 后先写新分支名，再写起点编号。'],
+      diff:[args.length ? '查看已经暂存、下次提交将包含的差异。' : '查看工作区里还没暂存的差异。','比较两个版本用 diff。',args.length ? '加 --staged 或 --cached，查看暂存区与最新提交的差异。' : '直接运行 diff 会比较工作区和暂存区。'],
+      log:[args.includes('--graph') ? '用单行、图形格式查看所有分支的提交。' : args.includes('-2') ? '以单行格式查看最近两条提交。' : '以单行格式查看提交历史。','提交历史用 log。',args.includes('--graph') ? '单行用 --oneline，连线用 --graph，所有分支用 --all。' : args.includes('-2') ? '用 --oneline 让每条提交一行，-2 限制条数。' : '用 --oneline，让每条提交占一行。']
+    };
+    return exercises[action] || null;
+  }
+
+  const make = (tag, text = '', className = '') => {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    el.className = className;
+    return el;
+  };
+  const svg = tag => document.createElementNS('http://www.w3.org/2000/svg', tag);
+  let chapter = 0;
+  let cursor = 0;
+  let passed = new Set();
+  let choice = null;
+  let previous = null;
+  let shownChapter = null;
+  let shownStep;
+  let activeFlight;
+  let mode = 'demo';
+  let hintCount = 0;
+  let executedCommand = '';
+  const storageKey = 'git-star-studio-progress';
+  const practiceKey = 'git-star-studio-practice-progress';
+  const modeKey = 'git-star-studio-mode';
+  const chapterButtons = [];
+
+  function stash() {
+    try {
+      const key = mode === 'practice' ? practiceKey : storageKey;
+      localStorage.setItem(key, JSON.stringify({chapter, cursor, passed:[...passed], choice, executedCommand}));
+      localStorage.setItem(modeKey, mode);
+    } catch {
+      // The lesson still works when storage is unavailable.
+    }
+  }
+
+  function zoneArt(value, slot, file = 'star.txt') {
+    const art = make('span','','git-art');
+    if (!/^(?:📄|📸) /u.test(value)) {
+      art.append(make('span','','git-symbol'));
+      return art;
+    }
+    const count = Number(value.match(/ (\d+) 颗星$/u)?.[1]);
+    const snapshot = slot === 2;
+    const paper = make('span','','git-paper');
+    paper.dataset.kind = snapshot ? 'snapshot' : 'file';
+    const stars = Array.from({length:Math.ceil(count / 3)}, (_, row) => '★'.repeat(Math.min(3, count - row * 3)));
+    const drawing = make('span','',count ? 'git-stars' : 'git-stars git-file-lines');
+    drawing.append(...stars.map(line => make('span',line)));
+    paper.append(drawing,make('span',snapshot ? '快照' : file,'git-file-label'));
+    art.append(paper);
+    return art;
+  }
+
+  function zoneTransfer(command, before, after) {
+    if (!before.zones || !after.zones || !command) return null;
+    const routes = [
+      ['git add ', 0, 1, '复制工作区版本到暂存区，原文件留在工作区。'],
+      ['git commit ', 1, 2, '把暂存版本存成快照，工作区和暂存区里的版本都还在。'],
+      ['git restore --staged ', 2, 1, '用最新提交里的版本更新暂存区，工作区的编辑仍保留。'],
+      ['git restore ', 1, 0, '把暂存版本写回工作区，替换未暂存的编辑。']
+    ];
+    const route = routes.find(([prefix,,to]) => command.startsWith(prefix) && before.zones[to] !== after.zones[to]);
+    if (!route) return null;
+    const [,from,to,caption] = route;
+    return {from,to,caption};
+  }
+
+  function graphFileTransfer(command, previousSteps) {
+    const staging = command?.startsWith('git add ');
+    if (!staging && !command?.startsWith('git commit ')) return null;
+    const add = staging ? command : previousSteps.findLast(item => item.command.startsWith('git add '))?.command;
+    if (!add) return null;
+    const file = add.slice('git add '.length);
+    const draft = `📄 ${file}`;
+    const edited = zones(draft,'待暂存','待提交');
+    const staged = zones(draft,draft,'待提交');
+    const before = staging ? edited : staged;
+    const after = staging ? staged : zones(draft,draft,`📸 ${file}`);
+    return {file,before,after,transfer:zoneTransfer(command,before,after)};
+  }
+
+  function playTransfer(row, transfer) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !row.animate) return;
+    const tokens = row.querySelectorAll('.git-token');
+    const source = tokens[transfer.from];
+    const target = tokens[transfer.to];
+    const area = row.getBoundingClientRect();
+    const start = source.getBoundingClientRect();
+    const end = target.getBoundingClientRect();
+    const distance = end.left - start.left;
+    const direction = Math.sign(distance);
+    const flight = make('span','','git-flight');
+    flight.setAttribute('aria-hidden','true');
+    Object.assign(flight.style,{left:`${start.left-area.left}px`,top:`${start.top-area.top}px`,width:`${start.width}px`,height:`${start.height}px`});
+    flight.append(source.firstElementChild.cloneNode(true));
+    const morph = transfer.from === 2 || transfer.to === 2;
+    if (morph) flight.append(target.firstElementChild.cloneNode(true));
+    row.append(flight);
+    target.dataset.arriving = '';
+
+    const timing = {duration:800,fill:'both'};
+    const movement = flight.animate([
+      {transform:'scale(.9)',opacity:.65, offset:0},
+      {transform:`translate(${distance*.17}px, -13px) rotate(${-direction*9}deg) scale(1.08)`,offset:.2},
+      {transform:`translate(${distance*.55}px, -30px) rotate(${direction*6}deg) scale(1.11)`,offset:.51},
+      {transform:`translate(${distance}px, 2px) scale(1.1,.89)`,offset:.78},
+      {transform:`translate(${distance}px, -4px) scale(.97,1.05)`,offset:.9},
+      {transform:`translate(${distance}px, 0) scale(1)`,offset:1}
+    ],timing);
+    if (morph) {
+      flight.firstElementChild.animate([{opacity:1},{opacity:1,offset:.4},{opacity:0,offset:.72},{opacity:0}],timing);
+      flight.lastElementChild.animate([{opacity:0},{opacity:0,offset:.4},{opacity:1,offset:.72},{opacity:1}],timing);
+    }
+    activeFlight = movement;
+    const settle = () => {
+      flight.remove();
+      delete target.dataset.arriving;
+      if (activeFlight === movement) activeFlight = undefined;
+    };
+    movement.onfinish = settle;
+    movement.oncancel = settle;
+  }
+
+  function renderZones(state, animate, transfer, file, baseline = previous) {
+    const row = make('div', '', 'git-zones');
+    const labels = ['工作区','暂存区','最新提交'];
+    const symbols = ['pencil','tray','snapshot'];
+    state.zones.forEach((value, i) => {
+      if (i) {
+        const arrow = make('span','→','git-arrow');
+        arrow.setAttribute('aria-hidden','true');
+        row.append(arrow);
+      }
+      const col = make('section','','git-zone');
+      const changed = animate && baseline?.zones?.[i] !== value;
+      const token = make('span','',`git-token${changed && transfer?.to !== i ? ' git-pop' : ''}`);
+      token.dataset.symbol = symbols[i];
+      if (changed) token.dataset.changed = '';
+      const version = value.replace(/^(📄|📸) /u,'');
+      if (version !== value) token.dataset.filled = '';
+      token.append(zoneArt(value,i,file));
+      token.setAttribute('aria-hidden','true');
+      col.append(token, make('h3',labels[i]), make('span',version,'git-zone-value'));
+      row.append(col);
+    });
+    return row;
+  }
+
+  function renderGraph(state, animate) {
+    const panel = make('div');
+    const chart = make('div','','git-graph');
+    const lines = svg('svg');
+    lines.setAttribute('aria-hidden','true');
+    const points = new Map(state.nodes.map(([id,col,lane]) => [id, [17 + col * 33, 19 + lane * 48]]));
+    chart.append(lines);
+    for (const [id,,,parents] of state.nodes) {
+      const [x,y] = points.get(id);
+      const isNew = animate && previous?.nodes && !previous.nodes.some(node => node[0] === id);
+      for (const p of parents) {
+        const [px,py] = points.get(p);
+        const line = svg('line');
+        for (const [key,val] of Object.entries({x1:px,y1:py,x2:x,y2:y})) line.setAttribute(key, `${val}%`);
+        if (isNew) {
+          line.setAttribute('pathLength','1');
+          line.classList.add('git-new-edge');
+        }
+        lines.append(line);
+      }
+      const ref = state.refs[id] || '';
+      const local = ref.includes('HEAD') || ref.split(' · ').includes('main');
+      const moved = animate && (previous?.refs?.[id] !== state.refs[id] || !previous?.nodes?.some(node => node[0] === id));
+      const el = make('div','',`git-node${local ? ' git-tip' : ''}`);
+      if (moved && (ref || isNew)) el.dataset.updated = '';
+      el.style.left = `${x}%`;
+      el.style.top = `${y}%`;
+      el.setAttribute('role','group');
+      el.setAttribute('aria-label',`提交 ${id}${parents.length ? `，父提交 ${parents.join('、')}` : ''}${ref ? `，${ref}` : ''}`);
+      el.append(make('span',id,`git-dot${moved ? ' git-pop' : ''}`));
+      if (ref) el.append(make('span',ref,'git-refs text-small'));
+      chart.append(el);
+    }
+    panel.append(chart);
+    if (state.note) panel.append(make('p',state.note,'git-note text-small'));
+    return panel;
+  }
+
+  function render(animate = false) {
+    const lesson = chapters[chapter];
+    const {steps,check} = lesson;
+    const finished = cursor === steps.length;
+    const current = steps[cursor - 1];
+    const next = steps[cursor];
+    const exercise = mode === 'practice' && practiceExercise(next?.command);
+    const before = steps.slice(0,Math.max(0,cursor-1)).reduce((state, item) => item.state || state, lesson.start);
+    const state = current?.state || before;
+    const changed = shownChapter !== chapter || previous !== state;
+    const stepChanged = shownChapter !== chapter || shownStep !== current;
+    const graphFile = state.nodes && graphFileTransfer(current?.command,steps.slice(0,cursor-1));
+    const transfer = graphFile?.transfer || zoneTransfer(current?.command,before,state);
+    if (stepChanged) {
+      activeFlight?.cancel();
+      ui.graphFiles.hidden = !graphFile;
+      if (graphFile) {
+        ui.graphFiles.replaceChildren(renderZones(graphFile.after,animate,transfer,graphFile.file,graphFile.before));
+      } else {
+        ui.graphFiles.replaceChildren();
+      }
+      shownStep = current;
+    }
+    if (changed) {
+      ui.stage.replaceChildren(state.zones ? renderZones(state, animate, transfer) : renderGraph(state, animate));
+      previous = state;
+      shownChapter = chapter;
+    }
+    ui.chapter.value = String(chapter);
+    for (const [i,opt] of [...ui.chapter.options].entries()) opt.textContent = `${i + 1} · ${chapters[i].name}${passed.has(i) ? ' ✓' : ''}`;
+    ui.title.textContent = lesson.name;
+    ui.position.textContent = '第 ' + (chapter + 1) + ' 关 / 共 ' + chapters.length + ' 关';
+    ui.stepCount.textContent = cursor + ' / ' + steps.length + ' 步';
+    ui.progressText.textContent = '已通过 ' + passed.size + ' / ' + chapters.length + ' 关';
+    ui.progress.max = chapters.length;
+    ui.progress.value = passed.size;
+    for (const [i,button] of chapterButtons.entries()) {
+      if (i === chapter) button.setAttribute('aria-current','step');
+      else button.removeAttribute('aria-current');
+      button.lastElementChild.hidden = !passed.has(i);
+      button.setAttribute('aria-label', chapters[i].name + (passed.has(i) ? '，已通过' : ''));
+    }
+    ui.back.disabled = cursor === 0;
+    ui.demoMode.setAttribute('aria-pressed',String(mode === 'demo'));
+    ui.practiceMode.setAttribute('aria-pressed',String(mode === 'practice'));
+    ui.practiceForm.hidden = !exercise;
+    ui.practiceTask.textContent = exercise?.[0] || '';
+    ui.run.hidden = Boolean(exercise) || (finished && choice !== check.correct);
+    ui.run.disabled = finished && chapter === chapters.length - 1;
+    ui.next.parentElement.hidden = !next || mode === 'practice';
+    ui.next.textContent = mode === 'demo' ? next?.command || '' : '';
+    const peerAction = next?.command === '队友推送 B';
+    ui.run.textContent = next ? (peerAction ? '模拟队友推送' : '运行命令') : chapter < chapters.length - 1 ? '进入下一关 →' : '最后一关已通过';
+    ui.run.setAttribute('aria-label',mode === 'demo' && next && !peerAction ? `运行 ${next.command}` : ui.run.textContent);
+    ui.last.hidden = !current;
+    ui.last.textContent = current ? (executedCommand || current.command) : '';
+    ui.last.parentElement.hidden = !current;
+    ui.output.hidden = !current?.output;
+    ui.output.firstElementChild.textContent = current?.output || '';
+    ui.answers.hidden = !finished;
+    ui.answers.replaceChildren();
+    if (finished) {
+      for (const [i,label] of check.options.entries()) {
+        const button = make('button',label,'btn');
+        button.type = 'button';
+        button.setAttribute('aria-pressed',String(choice === i));
+        button.addEventListener('click', () => {
+          choice = i;
+          if (choice === check.correct) passed.add(chapter);
+          render();
+          ui.answers.children[i].focus();
+          stash();
+        });
+        ui.answers.append(button);
+      }
+    }
+    const feedback = choice === null ? '' : choice === check.correct ? ' ✓ 答对了。' : ` 再想想。${check.hint}`;
+    ui.detail.textContent = current?.detail || lesson.goal;
+    ui.question.hidden = !finished;
+    ui.question.parentElement.hidden = !finished;
+    ui.question.textContent = finished ? check.question : '';
+    ui.feedback.hidden = !finished || choice === null;
+    ui.feedback.textContent = finished ? feedback.trim() : '';
+    ui.changeCaption.hidden = !transfer;
+    ui.changeCaption.textContent = transfer?.caption || '';
+    if (stepChanged && animate && transfer) {
+      const movingPanel = graphFile ? ui.graphFiles : ui.stage;
+      playTransfer(movingPanel.querySelector('.git-zones'),transfer);
+    }
+  }
+
+  function showChapter(index) {
+    chapter = index;
+    cursor = 0;
+    choice = null;
+    executedCommand = '';
+    resetPractice();
+    render();
+    stash();
+  }
+
+  function resetPractice() {
+    hintCount = 0;
+    ui.commandInput.value = '';
+    ui.commandInput.removeAttribute('aria-invalid');
+    ui.practiceFeedback.hidden = true;
+    ui.practiceFeedback.textContent = '';
+  }
+
+  function giveHint(exercise, problem = '') {
+    const hint = exercise[Math.min(++hintCount,2)];
+    ui.practiceFeedback.textContent = (problem ? `${problem} ` : '') + hint;
+    ui.practiceFeedback.hidden = false;
+    ui.commandInput.focus();
+  }
+
+  function nextStep(typed = '') {
+    cursor++;
+    executedCommand = typed;
+    resetPractice();
+    render(true);
+    if (!ui.answers.hidden) ui.answers.firstElementChild.focus();
+    else if (typed && !ui.practiceForm.hidden) ui.commandInput.focus();
+    else if (mode === 'practice' && !ui.run.hidden) ui.run.focus();
+    stash();
+  }
+
+  function chooseMode(target) {
+    if (mode === target) return;
+    const leavingFree = mode === 'free';
+    const fromChapter = chapter;
+    mode = target;
+    updateModeLayout();
+    if (mode === 'free') {
+      renderFree();
+      saveFree();
+      return;
+    }
+    if (leavingFree) activeFlight?.cancel();
+    chapter = fromChapter;
+    cursor = 0;
+    passed = new Set();
+    choice = null;
+    executedCommand = '';
+    resetPractice();
+    try {
+      restore(JSON.parse(localStorage.getItem(mode === 'practice' ? practiceKey : storageKey)));
+    } catch {
+      // A missing or unreadable save starts this mode at the selected chapter.
+    }
+    render();
+    stash();
+  }
+
+  for (const [i,lesson] of chapters.entries()) {
+    const option = make('option',lesson.name);
+    option.value = String(i);
+    ui.chapter.append(option);
+
+    const button = make('button','','chapter-button');
+    button.type = 'button';
+    const stepNumber = make('span',String(i+1).padStart(2,'0'),'chapter-number');
+    stepNumber.setAttribute('aria-hidden','true');
+    const checkmark = make('span','✓','chapter-check');
+    checkmark.setAttribute('aria-hidden','true');
+    button.append(stepNumber,make('span',lesson.name),checkmark);
+    button.addEventListener('click', () => {
+      if (i !== chapter) showChapter(i);
+    });
+    chapterButtons.push(button);
+    ui.chapterList.append(button);
+  }
+  ui.chapter.addEventListener('change', () => showChapter(Number(ui.chapter.value)));
+  ui.demoMode.addEventListener('click', () => chooseMode('demo'));
+  ui.practiceMode.addEventListener('click', () => chooseMode('practice'));
+  ui.freeMode.addEventListener('click', () => chooseMode('free'));
+  ui.hint.addEventListener('click', () => {
+    const exercise = practiceExercise(chapters[chapter].steps[cursor]?.command);
+    if (exercise) giveHint(exercise);
+  });
+  ui.commandInput.addEventListener('input', () => ui.commandInput.removeAttribute('aria-invalid'));
+  ui.practiceForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const command = chapters[chapter].steps[cursor]?.command;
+    const exercise = practiceExercise(command);
+    if (mode !== 'practice' || !exercise) return;
+    const typed = ui.commandInput.value.trim();
+    if (!typed) {
+      ui.practiceFeedback.textContent = '先试着输入一条命令。';
+      ui.practiceFeedback.hidden = false;
+      ui.commandInput.focus();
+      return;
+    }
+    const words = commandWords(typed);
+    if (!words || commandKey(words) !== commandKey(commandWords(command))) {
+      ui.commandInput.setAttribute('aria-invalid','true');
+      giveHint(exercise,words ? '当前任务还没完成。' : '有一处引号没关上。');
+      return;
+    }
+    nextStep(typed);
+  });
+  ui.run.addEventListener('click', () => {
+    if (cursor === chapters[chapter].steps.length) {
+      if (chapter < chapters.length - 1) showChapter(chapter + 1);
+      return;
+    }
+    if (mode === 'practice' && practiceExercise(chapters[chapter].steps[cursor].command)) return;
+    nextStep();
+    if (mode === 'practice' && !ui.practiceForm.hidden) ui.commandInput.focus();
+  });
+  ui.back.addEventListener('click', () => {
+    cursor--;
+    choice = null;
+    executedCommand = '';
+    resetPractice();
+    render();
+    if (ui.back.disabled) (ui.practiceForm.hidden ? ui.run : ui.commandInput).focus();
+    stash();
+  });
+
+  function restore(saved) {
+    const state = saved;
+    if (!Number.isInteger(state?.chapter) || !chapters[state.chapter]) return;
+    chapter = state.chapter;
+    const lesson = chapters[chapter];
+    cursor = Number.isInteger(state.cursor) ? Math.max(0,Math.min(state.cursor,lesson.steps.length)) : 0;
+    passed = new Set((Array.isArray(state.passed) ? state.passed : []).filter(i => Number.isInteger(i) && chapters[i]));
+    choice = cursor === lesson.steps.length && Number.isInteger(state.choice) && lesson.check.options[state.choice] ? state.choice : null;
+    executedCommand = cursor > 0 && typeof state.executedCommand === 'string' ? state.executedCommand : '';
+  }
+
+  const freeKey = 'git-star-studio-sandbox-v1';
+  const freeHelp = [
+    'git status [-s]                 查看状态',
+    'git add <文件名> 或 git add .    暂存文件',
+    'git commit -m "说明"             提交暂存版本',
+    'git branch [分支名]              查看或创建分支',
+    'git switch [-c] <分支名>         切换或新建并切换',
+    'git merge [--ff-only] <分支名>   合入分支',
+    'git merge --abort               取消冲突中的合并',
+    'git log [--oneline] [--all]     查看当前或所有分支的提交',
+    'git diff [--staged]              查看两层之间的差异',
+    'git restore [--staged] <文件名>  恢复文件或取消暂存',
+    'git rm <文件名>                  暂存删除',
+    'Set-Content <文件名> "内容"      写入文件',
+    'Get-Content <文件名>             读取文件'
+  ].join('\n');
+  ui.freeHelp.textContent = freeHelp + '\n\n沙盒按整份文件判断合并冲突。切换到另一分支前，请先处理工作区和暂存区的改动。';
+  function createFreeRepo() {
+    const tree = {'star.txt':'one star'};
+    return {
+      current:'main', branches:{main:'0001'},
+      commits:[{id:'0001',parents:[],tree,message:'Start star studio',branch:'main'}],
+      work:{...tree}, index:{...tree}, merge:null
+    };
+  }
+
+  const undoLimit = 20;
+  let free = createFreeRepo();
+  let undoStack = [];
+
+  function freeCheckpoint(label) {
+    return {
+      label, current:free.current, commitCount:free.commits.length,
+      branches:{...free.branches}, work:{...free.work}, index:{...free.index},
+      merge:free.merge ? structuredClone(free.merge) : null
+    };
+  }
+
+  function rememberFree(before) {
+    const unchanged = before.current === free.current && before.commitCount === free.commits.length &&
+      sameTree(before.branches,free.branches) && sameTree(before.work,free.work) && sameTree(before.index,free.index) &&
+      JSON.stringify(before.merge) === JSON.stringify(free.merge);
+    if (unchanged) return;
+    undoStack.push(before);
+    if (undoStack.length > undoLimit) undoStack.shift();
+  }
+
+  function updateModeLayout() {
+    ui.layout.dataset.mode = mode;
+    ui.courseNav.hidden = mode === 'free';
+    ui.course.hidden = mode === 'free';
+    ui.sandbox.hidden = mode !== 'free';
+    ui.demoMode.setAttribute('aria-pressed',String(mode === 'demo'));
+    ui.practiceMode.setAttribute('aria-pressed',String(mode === 'practice'));
+    ui.freeMode.setAttribute('aria-pressed',String(mode === 'free'));
+  }
+
+  function saveFree() {
+    try {
+      localStorage.setItem(freeKey,JSON.stringify({...free,undoStack}));
+      localStorage.setItem(modeKey,mode);
+    } catch {
+      // The sandbox remains usable for the current page session.
+    }
+  }
+
+  const freeCommit = id => free.commits.find(commit => commit.id === id);
+  const freeHead = () => freeCommit(free.branches[free.current]);
+  const filenames = (...trees) => [...new Set(trees.flatMap(tree => Object.keys(tree)))].sort();
+  const sameTree = (left,right) => filenames(left,right).every(name => left[name] === right[name]);
+  const cleanFree = () => sameTree(free.work,free.index) && sameTree(free.index,freeHead().tree);
+  const validName = name => typeof name === 'string' && name.length <= 64 && /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name) && !Object.hasOwn(Object.prototype,name);
+  const fileName = arg => arg?.replace(/^\.\//,'');
+  const change = (before,after) => before === after ? ' ' : before === undefined ? 'A' : after === undefined ? 'D' : 'M';
+  const fail = message => { throw new Error(message); };
+
+  function checkoutFree(id) {
+    free.index = {...freeCommit(id).tree};
+    free.work = {...free.index};
+  }
+
+  function saveFreeCommit(message, parents) {
+    const id = (free.commits.length + 1).toString(16).padStart(4,'0');
+    const commit = {id,parents,tree:{...free.index},message,branch:free.current};
+    free.commits.push(commit);
+    free.branches[free.current] = id;
+    free.merge = null;
+    return `[${free.current} ${id}] ${message}`;
+  }
+
+  function ancestors(start) {
+    const ids = new Set();
+    const pending = [start];
+    while (pending.length) {
+      const id = pending.pop();
+      if (ids.has(id)) continue;
+      ids.add(id);
+      pending.push(...freeCommit(id).parents);
+    }
+    return ids;
+  }
+
+  function mergeFree(args) {
+    if (args.length === 1 && args[0] === '--abort') {
+      if (!free.merge) fail('当前没有进行中的合并。');
+      checkoutFree(freeHead().id);
+      free.merge = null;
+      return '已取消合并，工作区和暂存区回到合并前。';
+    }
+    const onlyFast = args[0] === '--ff-only';
+    const branch = args[onlyFast ? 1 : 0];
+    if (args.length !== (onlyFast ? 2 : 1) || !Object.hasOwn(free.branches,branch)) fail('请指定一个已存在的分支，例如 git merge moon。');
+    if (free.merge) fail('请先解决当前合并的冲突，或运行 git merge --abort。');
+    if (!cleanFree()) fail('工作区或暂存区有改动。先提交或恢复这些改动，再合并。');
+    const ours = freeHead();
+    const theirs = freeCommit(free.branches[branch]);
+    const ourAncestors = ancestors(ours.id);
+    if (ourAncestors.has(theirs.id)) return 'Already up to date.';
+    const theirAncestors = ancestors(theirs.id);
+    if (theirAncestors.has(ours.id)) {
+      free.branches[free.current] = theirs.id;
+      checkoutFree(theirs.id);
+      return `Fast-forward ${ours.id} → ${theirs.id}`;
+    }
+    if (onlyFast) fail('两条分支都向前走过，无法快进。用 git merge 分支名进行合并。');
+    const base = free.commits.findLast(item => ourAncestors.has(item.id) && theirAncestors.has(item.id)).tree;
+    const next = {};
+    const work = {};
+    const conflicts = [];
+    const conflictCodes = {};
+    for (const name of filenames(base,ours.tree,theirs.tree)) {
+      const left = ours.tree[name];
+      const right = theirs.tree[name];
+      if (left === right || left === base[name] || right === base[name]) {
+        const value = left === base[name] ? right : left;
+        if (value !== undefined) next[name] = work[name] = value;
+      } else {
+        conflicts.push(name);
+        conflictCodes[name] = base[name] === undefined ? 'AA' : left === undefined ? 'DU' : right === undefined ? 'UD' : 'UU';
+        work[name] = `<<<<<<< HEAD\n${left ?? '（文件已删除）'}\n=======\n${right ?? '（文件已删除）'}\n>>>>>>> ${branch}`;
+      }
+    }
+    free.index = next;
+    free.work = work;
+    if (conflicts.length) {
+      free.merge = {parent:theirs.id,conflicts,conflictCodes};
+      return `CONFLICT: ${conflicts.join('、')}\n在编辑器里留下合并后的内容，移除冲突标记。然后 git add 该文件，再 git commit。`;
+    }
+    return saveFreeCommit(`Merge branch '${branch}'`,[ours.id,theirs.id]);
+  }
+
+  function statusFree(short) {
+    const committed = freeHead().tree;
+    const changes = [];
+    const untracked = [];
+    for (const name of filenames(committed,free.index,free.work)) {
+      if (free.merge?.conflicts.includes(name)) {
+        changes.push(`${free.merge.conflictCodes?.[name] || 'UU'} ${name}`);
+        continue;
+      }
+      const staged = change(committed[name],free.index[name]);
+      let unstaged = ' ';
+      if (Object.hasOwn(free.index,name)) unstaged = change(free.index[name],free.work[name]);
+      else if (Object.hasOwn(free.work,name)) untracked.push(`?? ${name}`);
+      const code = staged + unstaged;
+      if (code !== '  ') changes.push(`${code} ${name}`);
+    }
+    changes.push(...untracked);
+    if (short) return changes.join('\n');
+    const output = [`On branch ${free.current}`];
+    if (free.merge) output.push(free.merge.conflicts.length ? 'You have unmerged paths.' : 'All conflicts fixed but you are still merging.');
+    if (changes.length) output.push(changes.join('\n'));
+    else if (!free.merge) output.push('nothing to commit, working tree clean');
+    return output.join('\n');
+  }
+
+  function diffFree(staged) {
+    const left = staged ? freeHead().tree : free.index;
+    const right = staged ? free.index : free.work;
+    const candidates = staged ? filenames(left,right) : Object.keys(left).sort();
+    return candidates.filter(name => change(left[name],right[name]) !== ' ' && !free.merge?.conflicts.includes(name)).map(name => {
+      const lines = (value,prefix) => value === undefined ? [] : value.split('\n').map(line => prefix + line);
+      return [`--- ${left[name] === undefined ? '/dev/null' : 'a/'+name}`,`+++ ${right[name] === undefined ? '/dev/null' : 'b/'+name}`,
+        ...lines(left[name],'-'),...lines(right[name],'+')].join('\n');
+    }).join('\n\n');
+  }
+
+  function setFreeFile(name, text) {
+    if (!validName(name)) fail('请输入普通文件名，例如 notes.txt。');
+    if (text.length > 12000) fail('单个文件最多可以写 12000 个字符。');
+    free.work[name] = text;
+  }
+
+  function addFree(args) {
+    const names = args[0] === '--' ? args.slice(1) : args;
+    const files = names.length === 1 && names[0] === '.' ? filenames(free.work,free.index,freeHead().tree) : [...new Set(names.map(fileName))];
+    if (!names.length) fail('写出要暂存的文件名，例如 git add star.txt。');
+    for (const name of files) {
+      if (!validName(name) || ![free.work,free.index,freeHead().tree].some(tree => Object.hasOwn(tree,name)) && !free.merge?.conflicts.includes(name)) fail(`找不到文件 ${name}。`);
+    }
+    const modified = files.filter(name => free.work[name] !== free.index[name] || free.merge?.conflicts.includes(name));
+    for (const name of files) {
+      if (Object.hasOwn(free.work,name)) free.index[name] = free.work[name];
+      else delete free.index[name];
+    }
+    if (free.merge) free.merge.conflicts = free.merge.conflicts.filter(name => !files.includes(name));
+    const name = modified.find(item => Object.hasOwn(free.work,item));
+    return {text:'',transfer:name ? {from:0,to:1,name} : null};
+  }
+
+  function switchFree(args, create, list = false) {
+    if (!args.length && list) return Object.keys(free.branches).sort().map(name => `${name === free.current ? '* ' : '  '}${name}`).join('\n');
+    const [name] = args;
+    if (args.length !== 1 || !validName(name) || /\.\.|\.$|\.lock$/.test(name) || name === 'HEAD') fail('请输入简单的分支名，例如 moon。');
+    if (free.merge && !list) fail('请先完成或取消当前合并。');
+    if (create) {
+      if (Object.hasOwn(free.branches,name)) fail(`分支 ${name} 已经存在。`);
+      free.branches[name] = freeHead().id;
+      if (list) return `已创建分支 ${name}，起点是 ${freeHead().id}。`;
+    } else {
+      if (!Object.hasOwn(free.branches,name)) fail(`找不到分支 ${name}。可以用 git branch 查看现有分支。`);
+      if (name === free.current) return `Already on '${name}'`;
+      if (!cleanFree()) fail('工作区或暂存区有改动。先提交或恢复改动，再切换分支。');
+      checkoutFree(free.branches[name]);
+    }
+    free.current = name;
+    return `Switched to ${create ? 'a new branch' : 'branch'} '${name}'`;
+  }
+
+  function executeFree(line) {
+    const words = commandWords(line);
+    if (!words) fail('有一处引号没关上。');
+    const [program, command, ...args] = words;
+    const tool = (program || '').toLowerCase();
+    const answer = text => ({text});
+    if (tool === 'help' || (tool === 'git' && (command === 'help' || command === '--help'))) return answer(freeHelp);
+    if (tool === 'set-content' && args.length === 1) {
+      setFreeFile(fileName(command),args[0]);
+      return answer('已写入工作区。');
+    }
+    if (tool === 'get-content' && !args.length && Object.hasOwn(free.work,fileName(command))) return answer(free.work[fileName(command)]);
+    if (tool !== 'git' && tool !== 'git.exe') fail('试试 git status，或输入 help 查看沙盒支持的命令。');
+
+    switch (command) {
+      case 'status':
+        if (args.length === 0 || (args.length === 1 && ['-s','--short'].includes(args[0]))) return answer(statusFree(Boolean(args.length)));
+        break;
+      case 'add': return addFree(args);
+      case 'commit': {
+        if (args.length !== 2 || args[0] !== '-m' || !args[1].trim()) fail('请写一条提交说明，例如 git commit -m "Draw a star"。');
+        if (free.merge?.conflicts.length) fail(`还有冲突未解决：${free.merge.conflicts.join('、')}。先编辑，再暂存。`);
+        const head = freeHead();
+        if (!free.merge && sameTree(head.tree,free.index)) fail('暂存区没有待提交的改动。先用 git add 选择文件。');
+        const name = Object.keys(free.index).find(file => free.index[file] !== head.tree[file]);
+        const parents = free.merge ? [head.id,free.merge.parent] : [head.id];
+        return {text:saveFreeCommit(args[1],parents),transfer:name ? {from:1,to:2,name} : null};
+      }
+      case 'branch': return answer(switchFree(args,true,true));
+      case 'switch':
+      case 'checkout': {
+        const create = command === 'switch' ? ['-c','--create'].includes(args[0]) : args[0] === '-b';
+        return answer(switchFree(create ? args.slice(1) : args,create));
+      }
+      case 'merge': return answer(mergeFree(args));
+      case 'log': {
+        if (args.some(arg => !['--oneline','--graph','--all'].includes(arg))) break;
+        const reachable = ancestors(freeHead().id);
+        const visible = free.commits.filter(item => args.includes('--all') || reachable.has(item.id)).reverse();
+        const history = visible.map(item => `${item.id} ${item.message}`);
+        if (args.includes('--graph')) history.push('','分支连线和父提交请查看「提交图」。');
+        return answer(history.join('\n'));
+      }
+      case 'diff':
+        if (!args.length || (args.length === 1 && ['--staged','--cached'].includes(args[0]))) return answer(diffFree(Boolean(args.length)));
+        break;
+      case 'restore':
+      case 'rm': {
+        const staged = command === 'restore' && args[0] === '--staged';
+        if (args.length !== (staged ? 2 : 1)) break;
+        const name = fileName(args.at(-1));
+        const committed = freeHead().tree;
+        const conflict = free.merge?.conflicts.includes(name);
+        if (!validName(name) || ![free.index,committed].some(tree => Object.hasOwn(tree,name)) && !conflict) fail(`找不到已跟踪文件 ${name}。`);
+        if (conflict && command === 'restore') fail('该文件正在冲突中。编辑后用 git add，或用 git rm 选择删除。');
+        if (command === 'rm') {
+          if (!conflict && (!Object.hasOwn(free.index,name) || free.index[name] !== committed[name] || (Object.hasOwn(free.work,name) && free.work[name] !== free.index[name]))) fail('文件有待处理的改动。先处理改动，再删除。');
+          delete free.work[name];
+          delete free.index[name];
+          if (conflict) free.merge.conflicts = free.merge.conflicts.filter(item => item !== name);
+          return answer(`rm '${name}'`);
+        }
+        const source = staged ? committed : free.index;
+        const target = staged ? free.index : free.work;
+        if (!staged && !Object.hasOwn(source,name)) fail('暂存区里没有这个文件。若要撤销已暂存的删除，先用 git restore --staged。');
+        const transfer = Object.hasOwn(source,name) && source[name] !== target[name] ? {from:staged ? 2 : 1,to:staged ? 1 : 0,name} : null;
+        if (Object.hasOwn(source,name)) target[name] = source[name];
+        else delete target[name];
+        return {text:'',transfer};
+      }
+      default: break;
+    }
+    fail('这个写法在沙盒中暂未支持。输入 help 查看可以练习的命令。');
+  }
+
+  function renderFreeFiles(transfer) {
+    const row = make('div','','git-zones');
+    const head = freeHead().tree;
+    const trees = [free.work,free.index,head];
+    const labels = ['工作区','暂存区','最新提交'];
+    const symbols = ['pencil','tray','snapshot'];
+    for (const [slot,tree] of trees.entries()) {
+      if (slot) {
+        const arrow = make('span','→','git-arrow');
+        arrow.setAttribute('aria-hidden','true');
+        row.append(arrow);
+      }
+      const area = make('section','','git-zone');
+      const token = make('span','','git-token');
+      token.dataset.symbol = symbols[slot];
+      token.setAttribute('aria-hidden','true');
+      const example = transfer && (slot === transfer.from || slot === transfer.to) ? transfer.name : Object.keys(tree)[0];
+      if (example) token.dataset.filled = '';
+      if (transfer?.to === slot) token.dataset.changed = '';
+      token.append(zoneArt(example ? `📄 ${example}` : '',slot,example));
+      const files = make('div','','free-file-list');
+      const compare = slot === 0 ? free.index : head;
+      const names = slot === 2 ? filenames(tree) : filenames(tree,compare);
+      for (const name of names) {
+        const conflict = free.merge?.conflicts.includes(name);
+        const label = make('div');
+        label.append(make('code',name));
+        if (slot < 2 && conflict) {
+          label.dataset.changed = '';
+          label.append(make('span',slot === 1 ? ' · 待暂存解决结果' : ' · 冲突'));
+        } else {
+          if (slot < 2 && tree[name] !== compare[name]) label.dataset.changed = '';
+          const preview = tree[name] === undefined ? '已删除' : (tree[name].split('\n')[0].slice(0,32) || '空内容');
+          label.append(make('span',` · ${preview}`));
+        }
+        files.append(label);
+      }
+      if (!names.length) files.append(make('span','空'));
+      area.append(token,make('h3',labels[slot]),files);
+      row.append(area);
+    }
+    ui.freeFiles.replaceChildren(row);
+    if (transfer) playTransfer(row,transfer);
+  }
+
+  function renderFreeGraph(previousHead) {
+    const graph = make('div','','git-graph free-graph');
+    const lines = svg('svg');
+    lines.setAttribute('aria-hidden','true');
+    graph.append(lines);
+    const lanes = [...new Set(free.commits.map(item => item.branch))];
+    const points = new Map();
+    const column = 122;
+    const rowHeight = 92;
+    graph.style.minWidth = `${column * free.commits.length}px`;
+    graph.style.height = `${rowHeight * lanes.length}px`;
+    const head = freeHead().id;
+    const moved = previousHead && previousHead !== head;
+    for (const [index,commit] of free.commits.entries()) {
+      const x = column/2 + index*column;
+      const y = 22 + lanes.indexOf(commit.branch)*rowHeight;
+      points.set(commit.id,[x,y]);
+      for (const parent of commit.parents) {
+        const [fromX,fromY] = points.get(parent);
+        const line = svg('line');
+        for (const [key,val] of Object.entries({x1:fromX,y1:fromY,x2:x,y2:y})) line.setAttribute(key,val);
+        if (moved && commit.id === head && index === free.commits.length-1) {
+          line.setAttribute('pathLength','1');
+          line.classList.add('git-new-edge');
+        }
+        lines.append(line);
+      }
+      const refs = Object.keys(free.branches).filter(name => free.branches[name] === commit.id).map(name => name === free.current ? `HEAD → ${name}` : name).join(' · ');
+      const node = make('div','',`git-node${commit.id === head ? ' git-tip' : ''}`);
+      node.setAttribute('role','group');
+      node.setAttribute('aria-label',`${commit.id} ${commit.message}${commit.parents.length ? `，父提交 ${commit.parents.join('、')}` : ''}${refs ? `，${refs}` : ''}`);
+      node.title = node.getAttribute('aria-label');
+      node.style.left = `${x}px`;
+      node.style.top = `${y}px`;
+      const dot = make('span',commit.id,`git-dot${moved && commit.id === head ? ' git-pop' : ''}`);
+      node.append(dot,make('span',commit.message,'free-commit-message'));
+      if (refs) node.append(make('span',refs,'git-refs'));
+      graph.append(node);
+    }
+    const oldScroll = ui.freeGraph.scrollLeft;
+    ui.freeGraph.replaceChildren(graph);
+    ui.freeGraph.scrollLeft = moved || !previousHead ? points.get(head)[0] - ui.freeGraph.clientWidth/2 : oldScroll;
+  }
+
+  function loadEditorFile(name) {
+    ui.freePicker.value = Object.hasOwn(free.work,name) ? name : '';
+    ui.freeName.value = name;
+    ui.freeText.value = free.work[name] ?? '';
+    ui.freeEditorNotice.textContent = '';
+  }
+
+  function renderFree(transfer = null, previousHead = null, refreshEditor = true) {
+    activeFlight?.cancel();
+    ui.freeHead.textContent = `HEAD → ${free.current} · ${freeHead().id}`;
+    ui.freeUndo.disabled = undoStack.length === 0;
+    ui.freeUndo.title = undoStack.length ? `将撤销：${undoStack.at(-1).label}` : '暂无可撤销的仓库改动';
+    renderFreeFiles(transfer);
+    renderFreeGraph(previousHead);
+    ui.freeChange.hidden = !transfer;
+    ui.freeChange.textContent = transfer ? `${transfer.name} ${['工作区','暂存区','最新提交'][transfer.from]} → ${['工作区','暂存区','最新提交'][transfer.to]}` : '';
+    if (refreshEditor) {
+      const selected = ui.freeName.value;
+      const options = Object.keys(free.work).sort().map(name => make('option',name));
+      const create = make('option','新文件');
+      create.value = '';
+      ui.freePicker.replaceChildren(create,...options);
+      loadEditorFile(selected || options[0]?.value || '');
+    }
+  }
+
+  function freeOutput(command, message, error = false) {
+    const row = make('div');
+    const line = make('p',`$ ${command}`);
+    const output = make('p',message || '（无输出）');
+    if (error) output.dataset.error = '';
+    row.append(line,output);
+    ui.freeLog.append(row);
+    while (ui.freeLog.children.length > 40) ui.freeLog.firstElementChild.remove();
+    ui.freeLog.scrollTop = ui.freeLog.scrollHeight;
+  }
+
+  ui.freePicker.addEventListener('change',() => loadEditorFile(ui.freePicker.value));
+  ui.freeEditor.addEventListener('submit',event => {
+    event.preventDefault();
+    const name = ui.freeName.value.trim();
+    try {
+      const before = freeCheckpoint(`保存 ${name}`);
+      setFreeFile(name,ui.freeText.value);
+      rememberFree(before);
+      ui.freeName.value = name;
+      renderFree(null,freeHead().id);
+      ui.freeEditorNotice.textContent = `${name} 已保存到工作区。`;
+      saveFree();
+    } catch (error) {
+      ui.freeEditorNotice.textContent = error.message;
+    }
+  });
+
+  ui.freeForm.addEventListener('submit',event => {
+    event.preventDefault();
+    const command = ui.freeInput.value.trim();
+    if (!command) return;
+    const previousHead = freeHead().id;
+    const previousWork = {...free.work};
+    try {
+      const before = freeCheckpoint(command);
+      const {text,transfer} = executeFree(command);
+      rememberFree(before);
+      renderFree(transfer,previousHead,!sameTree(previousWork,free.work));
+      freeOutput(command,text);
+      ui.freeInput.value = '';
+      saveFree();
+    } catch (error) {
+      freeOutput(command,error.message,true);
+    }
+    ui.freeInput.focus();
+  });
+
+  ui.freeUndo.addEventListener('click',() => {
+    const before = undoStack.pop();
+    if (!before) return;
+    free = {
+      current:before.current, branches:before.branches, commits:free.commits.slice(0,before.commitCount),
+      work:before.work, index:before.index, merge:before.merge
+    };
+    renderFree();
+    ui.freeChange.textContent = `已撤销：${before.label}`;
+    ui.freeChange.hidden = false;
+    saveFree();
+  });
+
+  ui.freeReset.addEventListener('click',() => {
+    ui.freeResetDialog.returnValue = '';
+    ui.freeResetDialog.showModal();
+  });
+
+  ui.freeResetDialog.addEventListener('close',() => {
+    if (ui.freeResetDialog.returnValue !== 'reset') return;
+    free = createFreeRepo();
+    undoStack = [];
+    ui.freeName.value = 'star.txt';
+    ui.freeInput.value = '';
+    ui.freeLog.replaceChildren(make('p','仓库已重置。输入 Git 命令开始，也可以输入 help 查看支持的命令。'));
+    renderFree();
+    ui.freeChange.textContent = '已重置仓库，回到初始提交。';
+    ui.freeChange.hidden = false;
+    saveFree();
+  });
+
+  try {
+    const savedMode = localStorage.getItem(modeKey);
+    mode = ['practice','free'].includes(savedMode) ? savedMode : 'demo';
+    const savedFree = JSON.parse(localStorage.getItem(freeKey));
+    if (savedFree?.commits?.some(commit => commit.id === savedFree.branches?.[savedFree.current]) && savedFree.work && savedFree.index) {
+      const {undoStack:savedUndo,...savedRepo} = savedFree;
+      free = savedRepo;
+      if (Array.isArray(savedUndo)) undoStack = savedUndo.slice(-undoLimit);
+    }
+    const saved = localStorage.getItem(mode === 'practice' ? practiceKey : storageKey);
+    if (saved !== null) {
+      restore(JSON.parse(saved));
+    } else if (mode === 'demo') {
+      // The previous offline export used the Codex visualization storage format.
+      const exportKey = 'codex:visualization-widget-state-v2:' + JSON.stringify([location.pathname, location.search]);
+      const exportState = JSON.parse(localStorage.getItem(exportKey));
+      if (exportState?.privateContent) {
+        restore(exportState.privateContent);
+        stash();
+      }
+    }
+  } catch {
+    // Start at the first chapter if saved progress is unavailable.
+  }
+  updateModeLayout();
+  render();
+  if (mode === 'free') renderFree();
+})();
+</script>
+</body>
+</html>

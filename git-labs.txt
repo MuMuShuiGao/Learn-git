@@ -1,0 +1,156 @@
+Git 真机练习  |  Windows PowerShell
+====================================
+
+练习共用同一个仓库，按顺序进行。每次只运行一个小段，先猜结果再看输出。
+在 PowerShell 中逐行执行。若 git log 或 git diff 打开了翻页界面，按 q 退出。
+提交编号由 Git 生成。用你的终端显示的编号。
+
+练习 1  ·  一张画，三种状态
+----------------------------
+你可能继续画第三颗星，但想先把两颗星的一版存下来。Git 允许先选好要存的版本。
+
+在一个还没有 git-stars 文件夹的目录运行。身份设置只用于这个练习仓库。
+
+    git --version
+    New-Item -ItemType Directory -Path git-stars
+    Set-Location git-stars
+    git init -b main
+    git config user.name "Git Student"
+    git config user.email "student@example.com"
+    Set-Content star.txt "one star"
+    git status --short
+
+看到 ?? star.txt 后，选中它并存下一颗星。
+
+    git add star.txt
+    git status --short
+    git commit -m "Draw one star"
+    git log --oneline
+
+现在先把两颗星放进暂存区，再画第三颗。看到 MM 时，猜猜两个 M 各指哪一份改动。
+
+    Set-Content star.txt "two stars"
+    git add star.txt
+    Set-Content star.txt "three stars"
+    git status --short
+    git diff
+    git diff --staged
+
+先猜 commit 会存几颗，再用两条命令核对。
+
+    git commit -m "Draw two stars"
+    git show HEAD:star.txt
+    Get-Content star.txt
+
+核对 · git diff 是 2→3，git diff --staged 是 1→2。提交里有 two stars，文件里有 three stars。
+
+
+练习 2  ·  两个人画同一片天空
+------------------------------
+两条分支给同一行选了不同的颜色。你来决定最终颜色，再把结果放回 main。
+先用 git diff 确认只剩练习中的第三颗星，然后用 restore 丢掉那颗未暂存的星。
+
+    git diff
+    git restore star.txt
+    Set-Content sky.txt "sky"
+    git add sky.txt
+    git commit -m "Start sky"
+    git switch -c moon
+    Set-Content sky.txt "night sky"
+    git add sky.txt
+    git commit -m "Paint at night"
+    git switch main
+    Set-Content sky.txt "blue sky"
+    git add sky.txt
+    git commit -m "Paint blue sky"
+
+运行 merge，预期它会停在冲突。用 status 和文件内容定位冲突。
+
+    git merge moon
+    git status --short
+    Get-Content sky.txt
+
+试着自己写一句天空描述。下面用第三种结果举例，它会替换整份练习文件。
+
+    Set-Content sky.txt "blue sky at dusk"
+    git add sky.txt
+    git commit -m "Resolve sky color"
+    git log --oneline --graph --all
+    git status --short
+
+核对 · 解决前有 UU sky.txt 和两种颜色。解决后，图上有一个汇合点，状态命令为空。
+加试 · git rev-list --parents -n 1 HEAD 打印三个编号。第一项是汇合点，其余是它的两个父提交。
+
+
+练习 3  ·  扮演自己和队友
+--------------------------
+队友推送后，先取得他的提交，看看它是什么，再决定是否并入你的工作区。
+这关用三个相邻文件夹模拟三台机器。git-stars 是你的工作副本。space-remote.git 是共享仓库，
+用 --bare 创建，只有仓库数据。space-peer 是队友的工作副本。全程可以离线。
+
+从 git-stars 开始。确认它的上一级目录里没有 space-remote.git 和 space-peer。
+
+    git init --bare -b main ../space-remote.git
+    git remote add origin ../space-remote.git
+    git push -u origin main
+    git clone ../space-remote.git ../space-peer
+
+切换到队友的文件夹，用队友身份上传一张月亮画。
+
+    Set-Location ../space-peer
+    git config user.name "Moon Teammate"
+    git config user.email "teammate@example.com"
+    Set-Content moon.txt "one moon"
+    git add moon.txt
+    git commit -m "Draw a moon"
+    git push
+
+切回自己的文件夹。先 fetch，然后猜工作区里会不会出现 moon.txt。
+
+    Set-Location ../git-stars
+    git fetch origin
+    git log --oneline main..origin/main
+    Test-Path moon.txt
+    git merge --ff-only origin/main
+    Test-Path moon.txt
+
+核对 · main..origin/main 列出队友的新提交。第一次 Test-Path 返回 False，第二次返回 True。
+加试 · 运行 git pull --ff-only，Git 应报告已经是最新状态。
+
+
+练习 4  ·  反悔前先问错在哪儿
+------------------------------
+改动选错时，只撤掉暂存选择。错误提交已经共享时，留下一个修正提交，让队友能正常同步。
+从 git-stars 开始，看看第一次 status 中的 M 在哪一列。撤掉暂存后再看一次。
+
+    Set-Content star.txt "nine stars"
+    git add star.txt
+    git status --short
+    git restore --staged star.txt
+    git status --short
+    Get-Content star.txt
+
+现故意把九颗星提交并上传到练习里的共享仓库，然后用一条新提交修正它。
+
+    git add star.txt
+    git commit -m "Draw nine stars"
+    git push
+    git revert --no-edit HEAD
+    git push
+    git log --oneline -3
+    Get-Content star.txt
+    git reflog -4
+
+核对 · 暂存时 M 在第一列，撤掉暂存后 M 在第二列，文件都保留 nine stars。
+       revert 后，文件回到 two stars，日志里同时留有错误提交和修正提交。
+
+结业题 · 让队友也看到修正。先预测队友会拿到几条新提交，再切过去同步。
+
+    Set-Location ../space-peer
+    git fetch origin
+    git log --oneline main..origin/main
+    git merge --ff-only origin/main
+    Get-Content star.txt
+    git status --short
+
+答案 · 新提交有两条，分别记录画九颗星和撤销九颗星。工作区最终有 two stars，状态命令为空。
