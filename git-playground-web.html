@@ -71,7 +71,7 @@ h1, h2, h3, p { margin: 0; }
   font-size: 14px;
 }
 .mode-switch button[aria-pressed="true"] { background: var(--white); color: var(--ink); font-weight: 650; }
-.layout[data-mode="free"] { display: block; }
+.layout:is([data-mode="free"],[data-mode="case"]) { display: block; }
 .free-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(260px,.46fr); gap: 20px; align-items: start; }
 .free-board { padding: 22px; }
 .free-board h2 { font-size: 17px; margin-bottom: 12px; }
@@ -333,6 +333,17 @@ progress::-moz-progress-bar { background: var(--blue); }
   text-align: center; overflow-wrap: anywhere; font-size: 12px; color: var(--muted);
 }
 .git-note { text-align: center; color: var(--muted); font-size: 13px; line-height: 1.5; margin-top: 6px; }
+.case-lesson { max-width: 850px; margin-inline: auto; }
+.case-lesson h1 { font-size: clamp(30px, 5vw, 48px); letter-spacing: -.035em; }
+.case-view { display: grid; gap: 12px; padding: clamp(16px, 4vw, 32px); line-height: 1.65; }
+.case-view h2 { font-size: clamp(21px, 3vw, 28px); }
+.case-view pre { margin: 0; padding: 12px 14px; background: var(--ink); color: var(--white); border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.7 var(--mono); }
+.case-graph { padding: 14px 4px 6px; border-radius: 14px; background: var(--paper); }
+.case-graph .git-graph { min-height: 144px; }
+.case-graph .git-refs { max-width: min(23vw, 145px); line-height: 1.25; }
+.case-graph .git-tip .git-dot { background: var(--blue); }
+.case-takeaway { padding-left: 12px; border-left: 2px solid var(--blue); }
+.case-controls { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line); padding: 14px clamp(16px, 4vw, 32px); }
 .history-compare { display: grid; gap: 12px; }
 .history-choices { display: flex; flex-wrap: wrap; gap: 7px; }
 .history-compare .git-note { min-height: 3em; text-align: start; }
@@ -377,7 +388,6 @@ progress::-moz-progress-bar { background: var(--blue); }
 .next-command code { min-width: 0; }
 .control-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-left: auto; }
 .practice-form { margin-top: 16px; }
-.practice-task { display: block; margin-bottom: 8px; font-size: 15px; font-weight: 650; line-height: 1.6; }
 .practice-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .practice-field {
   display: flex;
@@ -392,13 +402,11 @@ progress::-moz-progress-bar { background: var(--blue); }
   border-radius: 10px;
 }
 .practice-field:focus-within { outline: 2px solid var(--blue); outline-offset: 2px; }
-.practice-field:has(input[aria-invalid="true"]) { border-style: dashed; }
 .practice-field input {
   width: 100%; min-width: 0; padding: 10px 0; border: 0;
   color: var(--ink); background: transparent; font: 16px/1.4 var(--mono);
 }
 .practice-field input:focus-visible { outline: none; }
-.practice-feedback { margin-top: 8px; color: var(--muted); font-size: 14px; line-height: 1.6; }
 .git-pop { animation: git-pop .53s cubic-bezier(.22,.72,.28,1) both; }
 @keyframes git-pop {
   0% { transform: scale(.82) translateY(.3em); }
@@ -456,7 +464,7 @@ progress::-moz-progress-bar { background: var(--blue); }
     <div class="brand"><span class="brand-mark" aria-hidden="true">✦</span>Git 星星画室</div>
     <div class="mode-switch" role="group" aria-label="学习模式">
       <button type="button" data-el="demoMode" aria-pressed="true">动画演示</button>
-      <button type="button" data-el="practiceMode" aria-pressed="false">实战模式</button>
+      <button type="button" data-el="caseMode" aria-pressed="false">真实案例</button>
       <button type="button" data-el="freeMode" aria-pressed="false">自由练习</button>
     </div>
     <a class="lab-link" href="git-labs.txt">真机练习册<span aria-hidden="true">↗</span></a>
@@ -499,18 +507,6 @@ progress::-moz-progress-bar { background: var(--blue); }
           <div class="quiz-answers" data-el="answers" hidden></div>
           <p class="quiz-feedback" data-el="feedback" aria-live="polite" hidden></p>
         </div>
-        <form class="practice-form" data-el="practiceForm" hidden>
-          <label for="git-command" class="practice-task" data-el="practiceTask"></label>
-          <div class="practice-line">
-            <div class="practice-field">
-              <span class="terminal-prompt" aria-hidden="true">$</span>
-              <input id="git-command" data-el="commandInput" type="text" placeholder="输入命令" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="400" aria-describedby="practice-feedback">
-            </div>
-            <button type="submit" class="btn btn-primary">运行</button>
-            <button type="button" class="btn" data-el="hint">给个提示</button>
-          </div>
-          <p class="practice-feedback" id="practice-feedback" data-el="practiceFeedback" aria-live="polite" hidden></p>
-        </form>
         <div class="controls">
           <div class="next-command"><span>下一步</span><code data-el="next"></code></div>
           <div class="control-actions">
@@ -518,6 +514,26 @@ progress::-moz-progress-bar { background: var(--blue); }
             <button class="btn btn-primary" type="button" data-el="run" aria-label="运行当前步骤"></button>
           </div>
         </div>
+      </div>
+    </section>
+  </main>
+  <main class="case-lesson" data-el="caseLesson" hidden>
+    <header class="lesson-heading">
+      <h1>自己的仓库，为什么有 pi 的提交？</h1>
+      <p class="lesson-detail">从 pi 接着做 My-agent 时，你已经有一条历史。GitHub 上刚建好的仓库也有一条。跟着图看，这两条历史是怎么接到一起的。</p>
+    </header>
+    <section class="lesson-board" aria-labelledby="case-title">
+      <div class="case-view" aria-live="polite" aria-atomic="true">
+        <p class="step-count" data-el="caseCount"></p>
+        <h2 id="case-title" data-el="caseTitle"></h2>
+        <p data-el="caseDetail"></p>
+        <pre data-el="caseCommand" hidden><code></code></pre>
+        <div class="case-graph" data-el="caseGraph"></div>
+        <p class="case-takeaway" data-el="caseTakeaway"></p>
+      </div>
+      <div class="case-controls">
+        <button type="button" class="btn" data-el="caseBack">上一步</button>
+        <button type="button" class="btn btn-primary" data-el="caseNext">下一步</button>
       </div>
     </section>
   </main>
@@ -693,67 +709,6 @@ progress::-moz-progress-bar { background: var(--blue); }
     return words;
   }
 
-  function commandKey(words) {
-    if (!words.length) return '';
-    const [program, command, ...args] = words;
-    if (program.toLowerCase() !== 'git' && program.toLowerCase() !== 'git.exe') {
-      if (['set-content','get-content'].includes(program.toLowerCase())) {
-        return JSON.stringify([program.toLowerCase(),command?.replace(/^\.\//,''),...args]);
-      }
-      return JSON.stringify(words);
-    }
-    const action = {version:'--version',checkout:'switch'}[command] || command;
-    let options = args;
-    if (action === 'init') {
-      options = args.flatMap(arg => arg.startsWith('--initial-branch=') ? ['-b',arg.split('=').slice(1).join('=')] : [arg === '--initial-branch' ? '-b' : arg]);
-    }
-    if (action === 'status') options = args.map(arg => arg === '-s' ? '--short' : arg);
-    if (action === 'diff') options = args.map(arg => arg === '--cached' ? '--staged' : arg);
-    if (action === 'switch') options = args.map((arg,i) => i === 0 && ((command === 'checkout' && arg === '-b') || (command === 'switch' && arg === '--create')) ? '-c' : arg);
-    if (action === 'push') options = args.map(arg => arg === '--set-upstream' ? '-u' : arg);
-    if (['log','reflog'].includes(action)) {
-      options = [...args];
-      const countAt = options.findIndex(arg => arg === '-n' || arg === '--max-count');
-      if (countAt >= 0 && /^\d+$/.test(options[countAt+1])) options.splice(countAt,2,`-${options[countAt+1]}`);
-      options = options.map(arg => arg.replace(/^(?:-n|--max-count=)(\d+)$/,'-$1')).sort();
-    }
-    if (['add','restore'].includes(action)) {
-      const endOfOptions = options.indexOf('--');
-      if (endOfOptions === options.length-2 && options.length >= 2) options = options.filter((_,i) => i !== endOfOptions);
-      options = options.map(arg => arg.replace(/^\.\//,''));
-    }
-    return JSON.stringify(['git',action,...options]);
-  }
-
-  function practiceExercise(command) {
-    if (!command || command === '队友推送 B') return null;
-    const [program, action, ...args] = commandWords(command);
-    const last = args.at(-1);
-    if (program === 'Set-Content') return [`用 PowerShell 把 ${action} 的内容写成「${args[0]}」。`,'先找 PowerShell 中写入文件内容的命令。','用 Set-Content，后面先写文件名，再用引号括起文本。'];
-    if (program === 'Get-Content') return [`用 PowerShell 读出 ${action}，看看冲突标记长什么样。`,'需要读取文件内容。','用 Get-Content 加文件名。'];
-    const exercises = {
-      '--version':['查看已安装的 Git 版本。','版本是 Git 本身的选项。','用两个短横线接英文 version。'],
-      init:['在当前文件夹创建仓库，把初始分支叫做 main。','找初始化仓库的子命令。','用 init，选项 -b 后面是初始分支名。'],
-      status:['用简短格式查看文件状态。','状态用英文 status。','在 git status 后加短格式选项 -s 或 --short。'],
-      add:[`只把 ${last} 的当前版本放进暂存区。`,'你要选中这份文件，准备提交。','用 git add，后面写任务里的文件名。'],
-      commit:[`创建提交，提交说明写成「${last}」。`,'用暂存好的版本做一份存档。','用 git commit，选项 -m 后把说明放在引号里。'],
-      switch:[args.includes('-c') ? `创建 ${last} 分支并切过去。` : `切换到 ${last} 分支。`,'切换分支用 switch。','把分支名放在最后。创建并切换时，在前面加 -c。'],
-      merge:[args.includes('--ff-only') ? `让 main 只通过快进追上 ${last}。` : `把 ${last} 分支合到当前分支。`,'把另一条分支合进来需要 merge。',args.includes('--ff-only') ? '用 --ff-only 限定只允许快进，再写要合入的分支。' : '在 git merge 后写要合进来的分支名。'],
-      clone:[`把 ${args[0]} 复制到 ${args[1]}，作为队友的仓库。`,'从已有仓库创建一份副本。','用 git clone，后面按顺序写源仓库和目标目录。'],
-      remote:[`把 ${last} 登记为名叫 origin 的远程仓库。`,'这一步是在添加一个远程地址。','用 git remote add，先写别名，再写仓库地址。'],
-      push:['把 main 上传到 origin，同时设好上游。','从本地向远程发送提交。','用 git push -u，后面写远程名和分支名。'],
-      fetch:['从 origin 取回新提交，先不合进当前分支。','只获取更新，用 fetch。','在 git fetch 后写远程名。'],
-      pull:['同步上游，要求只能快进。','一次完成获取和整合，用 pull。','用 --ff-only 限定只允许快进。'],
-      restore:[args.includes('--staged') ? `撤掉 ${last} 的暂存选择，保留工作区的编辑。` : `把暂存区里的 ${last} 复制回工作区。`,'在这两层之间恢复文件，用 restore。',args.includes('--staged') ? '加上 --staged，再写文件名。' : '这次目标是工作区，直接在 git restore 后接文件名。'],
-      revert:['新建一条提交抵消 HEAD 的改动，并沿用 Git 生成的撤销说明。','要用新的提交反做旧提交，用 revert。','--no-edit 沿用默认说明，目标提交写 HEAD。'],
-      reflog:['查看 HEAD 位置变动的最近四条记录。','找的是引用移动的记录，用 reflog。','用 -4 限定记录条数。'],
-      branch:[`在 ${last} 上创建 rescue 分支，继续留在当前分支。`,'只创建分支可以用 branch。','git branch 后先写新分支名，再写起点编号。'],
-      diff:[args.length ? '查看已经暂存、下次提交将包含的差异。' : '查看工作区里还没暂存的差异。','比较两个版本用 diff。',args.length ? '加 --staged 或 --cached，查看暂存区与最新提交的差异。' : '直接运行 diff 会比较工作区和暂存区。'],
-      log:[args.includes('--graph') ? '用单行、图形格式查看所有分支的提交。' : args.includes('-2') ? '以单行格式查看最近两条提交。' : '以单行格式查看提交历史。','提交历史用 log。',args.includes('--graph') ? '单行用 --oneline，连线用 --graph，所有分支用 --all。' : args.includes('-2') ? '用 --oneline 让每条提交一行，-2 限制条数。' : '用 --oneline，让每条提交占一行。']
-    };
-    return exercises[action] || null;
-  }
-
   const make = (tag, text = '', className = '') => {
     const el = document.createElement(tag);
     el.textContent = text;
@@ -770,17 +725,13 @@ progress::-moz-progress-bar { background: var(--blue); }
   let shownStep;
   let activeFlight;
   let mode = 'demo';
-  let hintCount = 0;
-  let executedCommand = '';
   const storageKey = 'git-star-studio-progress';
-  const practiceKey = 'git-star-studio-practice-progress';
   const modeKey = 'git-star-studio-mode';
   const chapterButtons = [];
 
   function stash() {
     try {
-      const key = mode === 'practice' ? practiceKey : storageKey;
-      localStorage.setItem(key, JSON.stringify({chapter, cursor, passed:[...passed], choice, executedCommand}));
+      localStorage.setItem(storageKey, JSON.stringify({chapter, cursor, passed:[...passed], choice}));
       localStorage.setItem(modeKey, mode);
     } catch {
       // The lesson still works when storage is unavailable.
@@ -1024,7 +975,6 @@ progress::-moz-progress-bar { background: var(--blue); }
     const finished = cursor === steps.length;
     const current = steps[cursor - 1];
     const next = steps[cursor];
-    const exercise = mode === 'practice' && practiceExercise(next?.command);
     const before = steps.slice(0,Math.max(0,cursor-1)).reduce((state, item) => item.state || state, lesson.start);
     const state = current?.state || before;
     const changed = shownChapter !== chapter || previous !== state;
@@ -1066,18 +1016,15 @@ progress::-moz-progress-bar { background: var(--blue); }
     }
     ui.back.disabled = cursor === 0;
     ui.demoMode.setAttribute('aria-pressed',String(mode === 'demo'));
-    ui.practiceMode.setAttribute('aria-pressed',String(mode === 'practice'));
-    ui.practiceForm.hidden = !exercise;
-    ui.practiceTask.textContent = exercise?.[0] || '';
-    ui.run.hidden = Boolean(exercise) || (finished && choice !== check.correct);
+    ui.run.hidden = finished && choice !== check.correct;
     ui.run.disabled = finished && chapter === chapters.length - 1;
-    ui.next.parentElement.hidden = !next || mode === 'practice';
-    ui.next.textContent = mode === 'demo' ? next?.command || '' : '';
+    ui.next.parentElement.hidden = !next;
+    ui.next.textContent = next?.command || '';
     const peerAction = next?.command === '队友推送 B';
     ui.run.textContent = next ? (peerAction ? '模拟队友推送' : '运行命令') : chapter < chapters.length - 1 ? '进入下一关 →' : '最后一关已通过';
     ui.run.setAttribute('aria-label',mode === 'demo' && next && !peerAction ? `运行 ${next.command}` : ui.run.textContent);
     ui.last.hidden = !current;
-    ui.last.textContent = current ? (executedCommand || current.command) : '';
+    ui.last.textContent = current ? current.command : '';
     ui.last.parentElement.hidden = !current;
     ui.output.hidden = !current?.output;
     ui.output.firstElementChild.textContent = current?.output || '';
@@ -1117,61 +1064,6 @@ progress::-moz-progress-bar { background: var(--blue); }
     chapter = index;
     cursor = 0;
     choice = null;
-    executedCommand = '';
-    resetPractice();
-    render();
-    stash();
-  }
-
-  function resetPractice() {
-    hintCount = 0;
-    ui.commandInput.value = '';
-    ui.commandInput.removeAttribute('aria-invalid');
-    ui.practiceFeedback.hidden = true;
-    ui.practiceFeedback.textContent = '';
-  }
-
-  function giveHint(exercise, problem = '') {
-    const hint = exercise[Math.min(++hintCount,2)];
-    ui.practiceFeedback.textContent = (problem ? `${problem} ` : '') + hint;
-    ui.practiceFeedback.hidden = false;
-    ui.commandInput.focus();
-  }
-
-  function nextStep(typed = '') {
-    cursor++;
-    executedCommand = typed;
-    resetPractice();
-    render(true);
-    if (!ui.answers.hidden) ui.answers.firstElementChild.focus();
-    else if (typed && !ui.practiceForm.hidden) ui.commandInput.focus();
-    else if (mode === 'practice' && !ui.run.hidden) ui.run.focus();
-    stash();
-  }
-
-  function chooseMode(target) {
-    if (mode === target) return;
-    const leavingFree = mode === 'free';
-    const fromChapter = chapter;
-    mode = target;
-    updateModeLayout();
-    if (mode === 'free') {
-      renderFree();
-      saveFree();
-      return;
-    }
-    if (leavingFree) activeFlight?.cancel();
-    chapter = fromChapter;
-    cursor = 0;
-    passed = new Set();
-    choice = null;
-    executedCommand = '';
-    resetPractice();
-    try {
-      restore(JSON.parse(localStorage.getItem(mode === 'practice' ? practiceKey : storageKey)));
-    } catch {
-      // A missing or unreadable save starts this mode at the selected chapter.
-    }
     render();
     stash();
   }
@@ -1195,50 +1087,109 @@ progress::-moz-progress-bar { background: var(--blue); }
     ui.chapterList.append(button);
   }
   ui.chapter.addEventListener('change', () => showChapter(Number(ui.chapter.value)));
-  ui.demoMode.addEventListener('click', () => chooseMode('demo'));
-  ui.practiceMode.addEventListener('click', () => chooseMode('practice'));
+  // The case graph groups the earlier pi history in one node.
+  const piHistory = [['pi',0,0,[]],['L',.75,0,['pi']]];
+  const beforeMerge = [...piHistory,['R',.75,1,[]]];
+  const afterMerge = [...beforeMerge,['M',1.5,.5,['L','R']]];
+  const caseSteps = [
+    {
+      title:'先克隆 pi，再做自己的改动',
+      detail:'克隆会把提交历史一起带到电脑上。你从 pi 的代码接着改，后来本地 main 走到了 L（4d0b73a3e）。沿着 L 往回看，能找到自己的早期提交 d9261826c，也能继续找到 pi 的旧提交。',
+      history:graph(piHistory,{pi:'原来的提交历史',L:'HEAD → main'}),
+      takeaway:'还没合并，pi 的历史就已经跟在本地 main 后面了。'
+    },
+    {
+      title:'GitHub 上还有一条新历史',
+      detail:'你自己的 My-agent 仓库在 GitHub 上已经有了一次 Initial commit。图里叫它 R（a6385cb0e）。本地这条线从 pi 接着做，R 是 GitHub 仓库单独建的起点。往回找，两条线找不到同一个起点。',
+      history:graph(beforeMerge,{pi:'原来的提交历史',L:'HEAD → main',R:'origin/main'}),
+      takeaway:'现在有两个分开的版本。L 是你电脑上的项目，R 是 GitHub 仓库的初始提交。'
+    },
+    {
+      title:'先准备合并，暂时停一下',
+      detail:'--allow-unrelated-histories 允许接上这两条独立的历史。-s ours 让 Git 先沿用本地 L 的文件。--no-commit 让 Git 在保存这次合并之前停下来，你还可以改文件。',
+      command:'git merge --allow-unrelated-histories -s ours --no-commit origin/main',
+      history:graph(beforeMerge,{L:'HEAD → main',R:'准备接入'}),
+      takeaway:'还没有新的提交，本地 main 仍在 L。'
+    },
+    {
+      title:'存一次提交，两条线接上了',
+      detail:'最后保存出了 M（559d30eee）。这次实际保存的版本比 L 只改了 LICENSE。图上 M 有两条线通向之前的提交，因为 Git 记下了它的两个来源：本地 L 和远端 R。',
+      command:"git commit -m 'Merge My-agent repository initialization'",
+      history:graph(afterMerge,{L:'合并前的本地版本',R:'Initial commit',M:'HEAD → main'}),
+      takeaway:'这次 merge 接进来的是 R。顺着 L 往回，仍然能看到早就存在的 pi 历史。'
+    },
+    {
+      title:'为什么 GitHub 上也能看到 pi？',
+      detail:'推送 main 时，Git 会把远端缺少的提交补上。从最终的 main（00ae90c71）往回能找到 M、L，再找到 pi 的历史。所以在自己的 GitHub 仓库里，也会看到原作者的提交。',
+      history:graph([...afterMerge,['N',2.06,0,['M']]],{L:'合并前',R:'Initial commit',M:'合并提交',N:'HEAD → main'}),
+      takeaway:'仓库所有者和提交作者是两件事。这个仓库是你的，历史里的旧提交仍保留原来的作者。'
+    },
+    {
+      title:'只想从自己的第一条提交开始',
+      detail:'可以把项目文件复制到新文件夹，保留需要的许可证文件，把旧 .git 留在原处。然后在新文件夹里初始化并提交。图里的 A 就是这个新仓库的第一条提交。',
+      command:'git init -b main\ngit add .\ngit commit -m "Initial commit"',
+      history:graph([['A',1,0,[]]],{A:'HEAD → main'}),
+      takeaway:'想保留旧历史，克隆后接着做。想从自己的第一条提交开始，在新仓库提交复制过来的文件。'
+    }
+  ];
+  let caseIndex = 0;
+
+  function renderCase() {
+    const current = caseSteps[caseIndex];
+    ui.caseCount.textContent = `${caseIndex + 1} / ${caseSteps.length} 步`;
+    ui.caseTitle.textContent = current.title;
+    ui.caseDetail.textContent = current.detail;
+    ui.caseCommand.hidden = !current.command;
+    ui.caseCommand.firstElementChild.textContent = current.command || '';
+    ui.caseGraph.replaceChildren(renderGraph(current.history,false));
+    ui.caseTakeaway.textContent = current.takeaway;
+    ui.caseBack.disabled = caseIndex === 0;
+    ui.caseNext.textContent = caseIndex === caseSteps.length - 1 ? '从头再看' : '下一步';
+  }
+
+  ui.caseBack.addEventListener('click', () => {
+    caseIndex--;
+    renderCase();
+    if (caseIndex === 0) ui.caseNext.focus();
+  });
+  ui.caseNext.addEventListener('click', () => {
+    caseIndex = (caseIndex + 1) % caseSteps.length;
+    renderCase();
+  });
+
+  function nextStep() {
+    cursor++;
+    render(true);
+    if (!ui.answers.hidden) ui.answers.firstElementChild.focus();
+    stash();
+  }
+
+  function chooseMode(target) {
+    if (mode === target) return;
+    activeFlight?.cancel();
+    mode = target;
+    updateModeLayout();
+    if (mode === 'free') renderFree();
+    if (mode === 'case') renderCase();
+    if (mode === 'demo') render();
+    stash();
+  }
+
+  ui.caseMode.addEventListener('click', () => chooseMode('case'));
   ui.freeMode.addEventListener('click', () => chooseMode('free'));
-  ui.hint.addEventListener('click', () => {
-    const exercise = practiceExercise(chapters[chapter].steps[cursor]?.command);
-    if (exercise) giveHint(exercise);
-  });
-  ui.commandInput.addEventListener('input', () => ui.commandInput.removeAttribute('aria-invalid'));
-  ui.practiceForm.addEventListener('submit', event => {
-    event.preventDefault();
-    const command = chapters[chapter].steps[cursor]?.command;
-    const exercise = practiceExercise(command);
-    if (mode !== 'practice' || !exercise) return;
-    const typed = ui.commandInput.value.trim();
-    if (!typed) {
-      ui.practiceFeedback.textContent = '先试着输入一条命令。';
-      ui.practiceFeedback.hidden = false;
-      ui.commandInput.focus();
-      return;
-    }
-    const words = commandWords(typed);
-    if (!words || commandKey(words) !== commandKey(commandWords(command))) {
-      ui.commandInput.setAttribute('aria-invalid','true');
-      giveHint(exercise,words ? '当前任务还没完成。' : '有一处引号没关上。');
-      return;
-    }
-    nextStep(typed);
-  });
+  ui.demoMode.addEventListener('click', () => chooseMode('demo'));
   ui.run.addEventListener('click', () => {
     if (cursor === chapters[chapter].steps.length) {
       if (chapter < chapters.length - 1) showChapter(chapter + 1);
       return;
     }
-    if (mode === 'practice' && practiceExercise(chapters[chapter].steps[cursor].command)) return;
     nextStep();
-    if (mode === 'practice' && !ui.practiceForm.hidden) ui.commandInput.focus();
   });
   ui.back.addEventListener('click', () => {
     cursor--;
     choice = null;
-    executedCommand = '';
-    resetPractice();
     render();
-    if (ui.back.disabled) (ui.practiceForm.hidden ? ui.run : ui.commandInput).focus();
+    if (ui.back.disabled) ui.run.focus();
     stash();
   });
 
@@ -1250,7 +1201,6 @@ progress::-moz-progress-bar { background: var(--blue); }
     cursor = Number.isInteger(state.cursor) ? Math.max(0,Math.min(state.cursor,lesson.steps.length)) : 0;
     passed = new Set((Array.isArray(state.passed) ? state.passed : []).filter(i => Number.isInteger(i) && chapters[i]));
     choice = cursor === lesson.steps.length && Number.isInteger(state.choice) && lesson.check.options[state.choice] ? state.choice : null;
-    executedCommand = cursor > 0 && typeof state.executedCommand === 'string' ? state.executedCommand : '';
   }
 
   const freeKey = 'git-star-studio-sandbox-v1';
@@ -1302,11 +1252,12 @@ progress::-moz-progress-bar { background: var(--blue); }
 
   function updateModeLayout() {
     ui.layout.dataset.mode = mode;
-    ui.courseNav.hidden = mode === 'free';
-    ui.course.hidden = mode === 'free';
+    ui.courseNav.hidden = mode !== 'demo';
+    ui.course.hidden = mode !== 'demo';
+    ui.caseLesson.hidden = mode !== 'case';
+    ui.caseMode.setAttribute('aria-pressed',String(mode === 'case'));
     ui.sandbox.hidden = mode !== 'free';
     ui.demoMode.setAttribute('aria-pressed',String(mode === 'demo'));
-    ui.practiceMode.setAttribute('aria-pressed',String(mode === 'practice'));
     ui.freeMode.setAttribute('aria-pressed',String(mode === 'free'));
   }
 
@@ -1753,14 +1704,14 @@ progress::-moz-progress-bar { background: var(--blue); }
 
   try {
     const savedMode = localStorage.getItem(modeKey);
-    mode = ['practice','free'].includes(savedMode) ? savedMode : 'demo';
+    mode = savedMode === 'practice' ? 'case' : ['case','free'].includes(savedMode) ? savedMode : 'demo';
     const savedFree = JSON.parse(localStorage.getItem(freeKey));
     if (savedFree?.commits?.some(commit => commit.id === savedFree.branches?.[savedFree.current]) && savedFree.work && savedFree.index) {
       const {undoStack:savedUndo,...savedRepo} = savedFree;
       free = savedRepo;
       if (Array.isArray(savedUndo)) undoStack = savedUndo.slice(-undoLimit);
     }
-    const saved = localStorage.getItem(mode === 'practice' ? practiceKey : storageKey);
+    const saved = localStorage.getItem(storageKey);
     if (saved !== null) {
       restore(JSON.parse(saved));
     } else if (mode === 'demo') {
@@ -1778,6 +1729,7 @@ progress::-moz-progress-bar { background: var(--blue); }
   updateModeLayout();
   render();
   if (mode === 'free') renderFree();
+  if (mode === 'case') renderCase();
 })();
 </script>
 </body>
