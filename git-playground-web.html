@@ -640,10 +640,10 @@ progress::-moz-progress-bar { background: var(--blue); }
       ], check:quiz('编辑并保存冲突文件后，哪条命令把解决结果交给 Git？',['git add sky.txt','git status','git log'],0,'解决后的文件要先进入暂存区。')
     },
     {
-      name:'与远程同步', goal:'前四关你都在自己的画册里画。现在队友也有一本。你们用一本共享画册交换新画：队友先上传，你再取回来。下图用 A 表示原来的星星画，用 B 表示加了月亮的新版。',
-      start:albums('A',null,null,null,'三本画册先看左边：你已经画好了一颗星。'), steps:[
-        step('git remote add origin ../space-remote.git','共享画册放在 ../space-remote.git。地址太长，我们给它起个短名字 origin，以后写 origin 就能找到它。','',albums('A',null,null,null,'你给共享画册的地址起了名字 origin。画页还在原处。')),
-        step('git push -u origin main','把命令末尾的两个词分开读：送到哪里？origin，共享画册。送哪一支？main。上传 A 后，Git 在你电脑上记下一条消息：“共享画册的 main 到了 A。”这条记录叫 origin/main。','[new branch] main -> main',albums('A',null,'A','A','星星画送到了共享画册，你的电脑也记下了 A。')),
+      name:'与远程同步', goal:'这一关开始时，你已经用 git commit 把星星画存成了 A 版。现在想让队友也拿到这张画，先告诉 Git 共享画册在哪里，再把 A 送过去。',
+      start:albums('A',null,null,null,'看「我的版本盒」里的 A ★，这就是已经提交的星星画。main → A 表示你当前用的就是这一版。'), steps:[
+        step('git remote add origin ../space-remote.git','以前用 git add 选画页，准备提交。这次用 git remote add 登记共享画册的地址：地址是 ../space-remote.git，给它起的短名字是 origin。','',albums('A',null,null,null,'地址登记好了，画页没有改动。版本盒里已经有提交 A，下一步可以直接 push。')),
+        step('git push -u origin main','现在把 A 送出去。origin 是刚登记的目的地，main 指着要送的 A。上传后，Git 用你电脑上的小纸条 origin/main 记下共享画册的进度。','[new branch] main -> main',albums('A',null,'A','A','共享画册收到了 A，你的小纸条也记下了 A。')),
         step('git clone ../space-remote.git ../space-peer','队友从共享画册复制了一本到自己的文件夹。现在你和队友手上各有一本，里面都有星星。',"Cloning into '../space-peer'...",albums('A','A','A','A','队友从共享画册领走一本副本，现在三本都有星星。')),
         step('队友推送 B','队友加了一张月亮画，把新版 B 上传到共享画册。你还没去取，打开自己的画册，里面依然只有星星。','',albums('A','B','B','A','队友画了月亮并上传。看看左边：你电脑上的小纸条还写着 A。')),
         step('git fetch origin','从共享画册取回 B。Git 把新版收进你电脑上的仓库，并把记录 origin/main 移到 B。你正在用的 main 还在 A，所以打开画册还看不到月亮。','a1b2c3d..b2c3d4e  main -> origin/main',albums('A','B','B','B','共享画册 → 我的版本盒。月亮版 B 刚刚入盒，小纸条也指向了 B。上面的画册仍打开在 A。',['A','B'])),
