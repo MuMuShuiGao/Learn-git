@@ -333,6 +333,9 @@ progress::-moz-progress-bar { background: var(--blue); }
   text-align: center; overflow-wrap: anywhere; font-size: 12px; color: var(--muted);
 }
 .git-note { text-align: center; color: var(--muted); font-size: 13px; line-height: 1.5; margin-top: 6px; }
+.history-compare { display: grid; gap: 12px; }
+.history-choices { display: flex; flex-wrap: wrap; gap: 7px; }
+.history-compare .git-note { min-height: 3em; text-align: start; }
 .git-console { padding: 21px 26px 22px; border-top: 1px solid var(--line); }
 .console-heading { margin-bottom: 11px; font-size: 15px; font-weight: 650; }
 .terminal {
@@ -643,23 +646,23 @@ progress::-moz-progress-bar { background: var(--blue); }
       name:'与远程同步', goal:'这一关开始时，你已经用 git commit 把星星画存成了 A 版。现在想让队友也拿到这张画，先告诉 Git 共享画册在哪里，再把 A 送过去。',
       start:albums('A',null,null,null,'看「我的版本盒」里的 A ★，这就是已经提交的星星画。main → A 表示你当前用的就是这一版。'), steps:[
         step('git remote add origin ../space-remote.git','以前用 git add 选画页，准备提交。这次用 git remote add 登记共享画册的地址：地址是 ../space-remote.git，给它起的短名字是 origin。','',albums('A',null,null,null,'地址登记好了，画页没有改动。版本盒里已经有提交 A，下一步可以直接 push。')),
-        step('git push -u origin main','现在把 A 送出去。origin 是刚登记的目的地，main 指着要送的 A。上传后，Git 用你电脑上的小纸条 origin/main 记下共享画册的进度。','[new branch] main -> main',albums('A',null,'A','A','共享画册收到了 A，你的小纸条也记下了 A。')),
+        step('git push -u origin main','push 把本地已经提交的版本送到共享画册。这次送的是 main 上的 A。origin 是共享仓库地址在你电脑上的简称，可以自己取名。','[new branch] main -> main',albums('A',null,'A','A','我的电脑 → 共享画册。共享画册收到了 A，你的小纸条 origin/main 也记下了 A。')),
         step('git clone ../space-remote.git ../space-peer','队友从共享画册复制了一本到自己的文件夹。现在你和队友手上各有一本，里面都有星星。',"Cloning into '../space-peer'...",albums('A','A','A','A','队友从共享画册领走一本副本，现在三本都有星星。')),
         step('队友推送 B','队友加了一张月亮画，把新版 B 上传到共享画册。你还没去取，打开自己的画册，里面依然只有星星。','',albums('A','B','B','A','队友画了月亮并上传。看看左边：你电脑上的小纸条还写着 A。')),
         step('git fetch origin','从共享画册取回 B。Git 把新版收进你电脑上的仓库，并把记录 origin/main 移到 B。你正在用的 main 还在 A，所以打开画册还看不到月亮。','a1b2c3d..b2c3d4e  main -> origin/main',albums('A','B','B','B','共享画册 → 我的版本盒。月亮版 B 刚刚入盒，小纸条也指向了 B。上面的画册仍打开在 A。',['A','B'])),
         step('git merge --ff-only origin/main','你看过新版，决定用它。B 是接着 A 画的，Git 可以把你的 main 直接移到 B，再打开画册就能看到月亮了。--ff-only 表示只允许这样直接往前走。','Updating a1b2c3d..b2c3d4e\nFast-forward',albums('B','B','B','B','我的版本盒 → 当前画页。Git 用盒里已有的 B 更新画页，main 也移到了 B。盒里仍保存着 A 和 B。',['A','B'])),
-        step('git pull --ff-only','下次想取回新版并直接用上它，可以把刚才的 fetch 和快进合并合成这条命令。这次月亮已经在你的画册里了。','Already up to date.',albums('B','B','B','B','没有更新的画页可以取回，三本都停在 B。',['A','B']))
+        step('git pull --ff-only','在这一关，pull --ff-only 等于先 fetch origin，再 merge --ff-only origin/main。它先取回新版，再让当前分支直接跟上。只想先看看新版，就单独用 fetch。','Already up to date.',albums('B','B','B','B','pull 把新版从共享画册带回来，push 把本地提交送过去。刚才已经合并了 B，所以这次 pull 显示已经是最新版。',['A','B']))
       ], check:quiz('队友刚上传月亮画，你运行了 git fetch origin。此时打开自己的画册，会看到什么？',['只有原来的星星','星星和月亮'],0,'fetch 取回了新版 B，更新了 origin/main。你的 main 还在 A，合并后才会看到月亮。')
     },
     {
-      name:'撤销与自救', goal:'先找到错误在哪一层。三个层次各有自己的撤销动作。',
+      name:'撤销与自救', goal:'先看改动存到了哪一步。还在文件或暂存区，可以用 restore。已经提交，就看看 reset 和 revert 会把 main 带到哪里。',
       start:zones('📄 9 颗星','📄 9 颗星','📸 2 颗星'), steps:[
         step('git restore --staged star.txt','撤掉这次暂存选择。暂存区回到 HEAD 的两颗星，桌面仍是九颗。','',zones('📄 9 颗星','📄 2 颗星','📸 2 颗星')),
         step('git restore star.txt','确定要丢弃未暂存的编辑时，才用这条命令。它把暂存区版本复制回工作区。','',zones('📄 2 颗星','📄 2 颗星','📸 2 颗星')),
-        step('git log --oneline -2','切换到另一种情况。错误已经提交成 B，而且已和队友共享。','b2c3d4e Draw nine stars\na1b2c3d Draw two stars',graph(linear,{B:'HEAD → main'})),
+        step('git log --oneline -2','现在 main 在 B。A 有 2 颗星，B 把它改成了 9 颗。点图上的按钮，从同一个 B 试两种撤销。B 已经分享给队友，所以正式演示下一步用 revert。','b2c3d4e Draw nine stars\na1b2c3d Draw two stars',{...graph(linear,{B:'HEAD → main'}),compareHistory:true}),
         step('git revert --no-edit HEAD','生成一个新提交 C，反做 B 的改动。别人更新时可以顺着原来的历史走到 C。','[main c3d4e5f] Revert "Draw nine stars"',graph([...linear,['C',2,0,['B']]],{C:'HEAD → main'},'C 恢复了 2 颗星，B 仍留在历史里。')),
         step('git reflog -4','查看本机 HEAD 最近走过的位置。提交若仍可访问，可以从其编号新建救援分支。','c3d4e5f HEAD@{0}: revert: Revert "Draw nine stars"\nb2c3d4e HEAD@{1}: commit: Draw nine stars\na1b2c3d HEAD@{2}: commit: Draw two stars'),
-        step('git branch rescue b2c3d4e','用刚查到的编号创建救援分支。当前仍在 main，可以稍后用 git switch rescue 切过去查看。','',graph([...linear,['C',2,0,['B']]],{B:'rescue',C:'HEAD → main'}))
+        step('git branch rescue b2c3d4e','想从 B 接着改，可以给它建一个叫 rescue 的分支。你现在仍在 main。只想看 B 改了什么，可以直接用 git show b2c3d4e。','',graph([...linear,['C',2,0,['B']]],{B:'rescue',C:'HEAD → main'}))
       ], check:quiz('错误提交已经共享。要用一条新提交抵消它，选哪个？',['git restore','git revert','git reflog'],1,'想想哪个会留下新提交以及原来的历史。')
     }
   ];
@@ -988,6 +991,33 @@ progress::-moz-progress-bar { background: var(--blue); }
     return panel;
   }
 
+  function renderHistoryComparison() {
+    const panel = make('div','','history-compare');
+    const choices = make('div','','history-choices');
+    choices.setAttribute('role','group');
+    choices.setAttribute('aria-label','从提交 B 比较两种撤销');
+    const preview = make('div');
+    preview.setAttribute('aria-live','polite');
+    const examples = [
+      ['起点 B',graph(linear,{B:'HEAD → main'},'HEAD → main 表示你现在在 main 上。main 指着 B，往回能找到 A。')],
+      ['git reset a1b2c3d',graph(linear,{A:'HEAD → main',B:'原来的提交'},'main 从 B 移回 A。从 main 往回看只剩 A。这条命令也把暂存区退回 A，桌面上的画仍有 9 颗星。')],
+      ['git revert b2c3d4e',graph([...linear,['C',2,0,['B']]],{C:'HEAD → main'},'main 从 B 走到新提交 C。C 把画改回 2 颗星，从 main 往回仍能找到 B 和 A。')]
+    ];
+    for (const [label,example] of examples) {
+      const button = make('button',label,'btn');
+      button.type = 'button';
+      button.setAttribute('aria-pressed',String(choices.childElementCount === 0));
+      button.addEventListener('click', () => {
+        for (const option of choices.children) option.setAttribute('aria-pressed',String(option === button));
+        preview.replaceChildren(renderGraph(example,false));
+      });
+      choices.append(button);
+    }
+    preview.append(renderGraph(examples[0][1],false));
+    panel.append(choices,preview);
+    return panel;
+  }
+
   function render(animate = false) {
     const lesson = chapters[chapter];
     const {steps,check} = lesson;
@@ -1012,7 +1042,11 @@ progress::-moz-progress-bar { background: var(--blue); }
       shownStep = current;
     }
     if (changed) {
-      ui.stage.replaceChildren(state.albums ? renderAlbums(state,before) : state.zones ? renderZones(state, animate, transfer) : renderGraph(state, animate));
+      const display = state.compareHistory ? renderHistoryComparison()
+        : state.albums ? renderAlbums(state,before)
+        : state.zones ? renderZones(state,animate,transfer)
+        : renderGraph(state,animate);
+      ui.stage.replaceChildren(display);
       previous = state;
       shownChapter = chapter;
     }
