@@ -295,6 +295,17 @@ progress::-moz-progress-bar { background: var(--blue); }
   position: absolute; content: ""; inset: 7px 10px 15px; background: var(--white);
   clip-path: polygon(50% 0%, 62% 34%, 100% 38%, 71% 60%, 81% 100%, 50% 78%, 19% 100%, 29% 60%, 0% 38%, 38% 34%);
 }
+.album-shelf { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(5px,1.5vw,16px); }
+.album-shelf h3 { margin:0 0 8px; font-size:clamp(13px,2vw,17px); }
+.album-page { display:grid; place-content:center; text-align:center; min-height:82px; border:1px solid #adb7c8; border-left:5px double #8795ad; border-radius:3px 9px 9px 3px; background:#fff; box-shadow:1px 3px 0 #dce3eb; color:#34445d; font-size:13px; }
+.album-drawing { color:#866109; font-size:30px; line-height:1.2; }
+.album-record { margin:10px 0 0; padding:4px; border-bottom:1px dashed #b4a86f; background:#fff7ce; color:#504522; font-size:12px; overflow-wrap:anywhere; }
+.album-store { margin-top:10px; padding:6px; background:#eef4fa; border:1px solid #95aabe; border-bottom:4px solid #95aabe; border-radius:3px; color:#253f57; font-size:12px; }
+.album-store strong, .album-store small { display:block; }
+.album-snapshots { display:flex; flex-wrap:wrap; gap:5px; padding-top:6px; }
+.album-snapshot { background:white; border:1px solid #a6b6c4; border-radius:2px; padding:2px 5px; }
+.album-changed { outline:2px solid #24674f; outline-offset:1px; }
+.album-delta { display:block; font-size:12px; font-weight:650; color:#205c47; }
 .git-graph { position: relative; min-height: 128px; }
 .git-graph svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .git-graph line { stroke: #a5a5ac; stroke-width: 1.5; }
@@ -564,6 +575,7 @@ progress::-moz-progress-bar { background: var(--blue); }
   const quiz = (question, options, correct, hint) => ({question, options, correct, hint});
   const zones = (work, index, head) => ({zones: [work, index, head]});
   const graph = (nodes, refs, note = '') => ({nodes, refs, note});
+  const albums = (mine, peer, shared, record, note, saved = ['A']) => ({albums: {mine, peer, shared, record, saved}, note});
   const base = [['A',0,0,[]]];
   const fork = [...base,['B',1,1,['A']],['C',1,0,['A']]];
   const linear = [...base,['B',1,0,['A']]];
@@ -621,16 +633,16 @@ progress::-moz-progress-bar { background: var(--blue); }
       ], check:quiz('编辑并保存冲突文件后，哪条命令把解决结果交给 Git？',['git add sky.txt','git status','git log'],0,'解决后的文件要先进入暂存区。')
     },
     {
-      name:'与远程同步', goal:'两个人各有仓库。先看清谁的历史领先，再决定上传或整合。',
-      start:graph(base,{A:'HEAD → main'},'你的本地已有 A。origin 是给另一个仓库起的名字。'), steps:[
-        step('git remote add origin ../space-remote.git','登记远程仓库地址。实战用同一台电脑上的本地目录模拟远程仓库。',''),
-        step('git push -u origin main','上传本地 main，并设置上游。origin/main 是本地记下的远程 main 位置。','[new branch] main -> main',graph(base,{A:'main · origin/main'},'远程实际位置 A')),
-        step('git clone ../space-remote.git ../space-peer','队友把远程仓库复制到另一个文件夹。这份副本有自己的工作区、提交历史和 origin。','Cloning into \'../space-peer\'...'),
-        step('队友推送 B','队友把 B 上传了。图中的「远程」表示服务器实际位置。你本机的 origin/main 还停在 A。','',graph(linear,{A:'main · origin/main',B:'远程'},'本地还没接收远程的新消息。')),
-        step('git fetch origin','带回远程新提交并更新本地的 origin/main。当前分支 main 和你正在编辑的文件保持原样。','a1b2c3d..b2c3d4e  main -> origin/main',graph(linear,{A:'main',B:'origin/main · 远程'},'本地 main 落后 1 条提交。')),
-        step('git merge --ff-only origin/main','main 可以直走到 B，所以直接前移并更新文件。若两边各自前进过，这条命令会停止，等你选整合方式。','Updating a1b2c3d..b2c3d4e\nFast-forward',graph(linear,{B:'main · origin/main'},'远程实际位置 B')),
-        step('git pull --ff-only','下次可以用它一次完成 fetch 和只允许快进的整合。当前已是最新。','Already up to date.')
-      ], check:quiz('只想看看队友的新提交，暂时不动本地 main。先用哪个？',['git push','git fetch','git pull'],1,'找只更新远程跟踪分支的那个动作。')
+      name:'与远程同步', goal:'前四关你都在自己的画册里画。现在队友也有一本。你们用一本共享画册交换新画：队友先上传，你再取回来。下图用 A 表示原来的星星画，用 B 表示加了月亮的新版。',
+      start:albums('A',null,null,null,'三本画册先看左边：你已经画好了一颗星。'), steps:[
+        step('git remote add origin ../space-remote.git','共享画册放在 ../space-remote.git。地址太长，我们给它起个短名字 origin，以后写 origin 就能找到它。','',albums('A',null,null,null,'你给共享画册的地址起了名字 origin。画页还在原处。')),
+        step('git push -u origin main','把命令末尾的两个词分开读：送到哪里？origin，共享画册。送哪一支？main。上传 A 后，Git 在你电脑上记下一条消息：“共享画册的 main 到了 A。”这条记录叫 origin/main。','[new branch] main -> main',albums('A',null,'A','A','星星画送到了共享画册，你的电脑也记下了 A。')),
+        step('git clone ../space-remote.git ../space-peer','队友从共享画册复制了一本到自己的文件夹。现在你和队友手上各有一本，里面都有星星。',"Cloning into '../space-peer'...",albums('A','A','A','A','队友从共享画册领走一本副本，现在三本都有星星。')),
+        step('队友推送 B','队友加了一张月亮画，把新版 B 上传到共享画册。你还没去取，打开自己的画册，里面依然只有星星。','',albums('A','B','B','A','队友画了月亮并上传。看看左边：你电脑上的小纸条还写着 A。')),
+        step('git fetch origin','从共享画册取回 B。Git 把新版收进你电脑上的仓库，并把记录 origin/main 移到 B。你正在用的 main 还在 A，所以打开画册还看不到月亮。','a1b2c3d..b2c3d4e  main -> origin/main',albums('A','B','B','B','共享画册 → 我的版本盒。月亮版 B 刚刚入盒，小纸条也指向了 B。上面的画册仍打开在 A。',['A','B'])),
+        step('git merge --ff-only origin/main','你看过新版，决定用它。B 是接着 A 画的，Git 可以把你的 main 直接移到 B，再打开画册就能看到月亮了。--ff-only 表示只允许这样直接往前走。','Updating a1b2c3d..b2c3d4e\nFast-forward',albums('B','B','B','B','我的版本盒 → 当前画页。Git 用盒里已有的 B 更新画页，main 也移到了 B。盒里仍保存着 A 和 B。',['A','B'])),
+        step('git pull --ff-only','下次想取回新版并直接用上它，可以把刚才的 fetch 和快进合并合成这条命令。这次月亮已经在你的画册里了。','Already up to date.',albums('B','B','B','B','没有更新的画页可以取回，三本都停在 B。',['A','B']))
+      ], check:quiz('队友刚上传月亮画，你运行了 git fetch origin。此时打开自己的画册，会看到什么？',['只有原来的星星','星星和月亮'],0,'fetch 取回了新版 B，更新了 origin/main。你的 main 还在 A，合并后才会看到月亮。')
     },
     {
       name:'撤销与自救', goal:'先找到错误在哪一层。三个层次各有自己的撤销动作。',
@@ -878,6 +890,55 @@ progress::-moz-progress-bar { background: var(--blue); }
     return row;
   }
 
+  function renderAlbums(state, before) {
+    const panel = make('div');
+    const shelf = make('div','','album-shelf');
+    for (const [key,title] of [['mine','我的画册'],['peer','队友的画册'],['shared','共享画册']]) {
+      const version = state.albums[key];
+      const old = before.albums[key];
+      const book = make('section');
+      const page = make('div','','album-page');
+      book.append(make('h3',title),page);
+      if (version) {
+        const drawing = make('span',version === 'A' ? '★' : '★ ☾','album-drawing');
+        drawing.setAttribute('aria-label',version === 'A' ? '星星' : '星星和月亮');
+        page.append(drawing,make('span','main → ' + version));
+      } else {
+        page.append(make('span',key === 'peer' ? '还没领到画册' : '尚无画页'));
+      }
+      if (old !== version) {
+        page.classList.add('album-changed');
+        page.append(make('span',old ? old + ' → ' + version : '收到 ' + version,'album-delta'));
+      }
+      if (key === 'mine') {
+        const record = state.albums.record;
+        const slip = make('div','','album-record');
+        slip.append(make('span','共享进度小纸条'),make('br'),make('code',record ? 'origin/main → ' + record : '还没记录'));
+        if (before.albums.record !== record) {
+          slip.classList.add('album-changed');
+          slip.append(make('span',before.albums.record ? before.albums.record + ' → ' + record : '记下 ' + record,'album-delta'));
+        }
+        const box = make('div','','album-store');
+        box.append(make('strong','我的版本盒'),make('small','本地仓库 · .git'));
+        const snapshots = make('div','','album-snapshots');
+        for (const id of state.albums.saved) {
+          const card = make('div',id === 'A' ? 'A ★' : 'B ★ ☾','album-snapshot');
+          card.setAttribute('aria-label',id === 'A' ? 'A 版：星星' : 'B 版：星星和月亮');
+          if (!before.albums.saved.includes(id)) {
+            card.classList.add('album-changed');
+            card.append(make('span','刚取回','album-delta'));
+          }
+          snapshots.append(card);
+        }
+        box.append(snapshots);
+        book.append(box,slip);
+      }
+      shelf.append(book);
+    }
+    panel.append(shelf,make('p',state.note,'git-note text-small'));
+    return panel;
+  }
+
   function renderGraph(state, animate) {
     const panel = make('div');
     const chart = make('div','','git-graph');
@@ -940,7 +1001,7 @@ progress::-moz-progress-bar { background: var(--blue); }
       shownStep = current;
     }
     if (changed) {
-      ui.stage.replaceChildren(state.zones ? renderZones(state, animate, transfer) : renderGraph(state, animate));
+      ui.stage.replaceChildren(state.albums ? renderAlbums(state,before) : state.zones ? renderZones(state, animate, transfer) : renderGraph(state, animate));
       previous = state;
       shownChapter = chapter;
     }
