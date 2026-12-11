@@ -4,6 +4,8 @@
 
 ## 打开课程
 
+[在线打开 Git 星星画室](https://mumushuigao.github.io/Learn-git/)。
+
 下载仓库后，直接用浏览器打开 [git-playground-web.html](git-playground-web.html)。页面可以离线使用，无需安装 Git 或启动服务器。请将网页和练习册放在同一目录，方便从网页跳转。
 
 - **动画演示**逐步展示命令、输出和仓库状态。六关依次介绍第一次提交、暂存区、分支与合并、冲突、远程同步、撤销与自救。
